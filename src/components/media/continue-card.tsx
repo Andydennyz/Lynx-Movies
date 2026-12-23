@@ -7,14 +7,28 @@ import { useLibraryStore } from "@/stores/library-store.ts";
 import Artwork from "./artwork.tsx";
 
 /** Landscape card with playback progress and a remove action. */
-export default function ContinueCard({ entry }: { entry: ProgressEntry }) {
+export default function ContinueCard({
+  entry,
+  className,
+}: {
+  entry: ProgressEntry;
+  className?: string;
+}) {
   const remove = useLibraryStore((s) => s.removeContinueWatching);
   const navigate = useNavigate();
-  const openDetails = () => navigate(watchPath(entry.id, entry.season, entry.episode));
+  const openDetails = () =>
+    navigate(
+      watchPath(entry.id, entry.season, entry.episode, entry.positionSeconds),
+    );
   const percent = Math.min(100, Math.max(0, Math.round(entry.progress * 100)));
 
   return (
-    <article className="group/card relative w-[280px] shrink-0 snap-start sm:w-[320px]">
+    <article
+      className={cn(
+        "group/card relative w-[280px] shrink-0 snap-start sm:w-[320px]",
+        className,
+      )}
+    >
       <div
         tabIndex={0}
         role="button"

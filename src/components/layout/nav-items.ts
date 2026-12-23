@@ -48,7 +48,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Continue Watching",
     to: "/continue",
     icon: PlayCircle,
-    ready: false,
+    ready: true,
   },
   { label: "Watch History", to: "/history", icon: History, ready: false },
   { label: "Recently Added", to: "/recent", icon: Clock, ready: true },

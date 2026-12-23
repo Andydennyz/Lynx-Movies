@@ -24,8 +24,11 @@ export function useEpisodeSelection(seasons: Season[]) {
   const selection = useMemo<EpisodeSelection | null>(() => {
     const playable = seasons.filter((s) => s.episodes.length > 0);
     if (playable.length === 0) return null;
-    const season = playable.find((s) => s.number === seasonParam) ?? playable[0];
-    const episode = season.episodes.find((e) => e.number === episodeParam) ?? season.episodes[0];
+    const season =
+      playable.find((s) => s.number === seasonParam) ?? playable[0];
+    const episode =
+      season.episodes.find((e) => e.number === episodeParam) ??
+      season.episodes[0];
     return { season, episode };
   }, [seasons, seasonParam, episodeParam]);
 
@@ -36,6 +39,7 @@ export function useEpisodeSelection(seasons: Season[]) {
           const next = new URLSearchParams(prev);
           next.set("s", String(seasonNumber));
           next.set("e", String(episodeNumber));
+          next.delete("t");
           return next;
         },
         { replace: true },

@@ -52,6 +52,7 @@ const CONNECT_TIMEOUT_MS = 15_000;
 type Props = {
   details: ContentDetails;
   sources: StreamSource[];
+  resumeAtSeconds?: number;
 };
 
 function healthLabel(health: ServerHealth | undefined): string {
@@ -181,7 +182,11 @@ function ServerPanel({
   );
 }
 
-export default function PlayerSession({ details, sources }: Props) {
+export default function PlayerSession({
+  details,
+  sources,
+  resumeAtSeconds,
+}: Props) {
   const { selection, select } = useEpisodeSelection(details.seasonList);
   const theaterMode = usePreferencesStore((state) => state.theaterMode);
   const toggleTheaterMode = usePreferencesStore(
@@ -218,6 +223,7 @@ export default function PlayerSession({ details, sources }: Props) {
   const engineRef = useRef<EngineHandle | null>(null);
   const connectionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const failureKeyRef = useRef<string | null>(null);
+  const resumePositionRef = useRef(resumeAtSeconds);
 
   const sourceById = useMemo(
     () => new Map(sources.map((source) => [source.id, source])),
@@ -284,6 +290,18 @@ export default function PlayerSession({ details, sources }: Props) {
     let attachedEngine: EngineHandle | null = null;
     const onLoadedMetadata = () => {
       clearConnectionTimer();
+      const resumePosition = resumePositionRef.current;
+      if (
+        resumePosition !== undefined &&
+        Number.isFinite(video.duration) &&
+        video.duration > 0
+      ) {
+        video.currentTime = Math.max(
+          0,
+          Math.min(resumePosition, video.duration - 1),
+        );
+        resumePositionRef.current = undefined;
+      }
       dispatch({ type: "loaded", id: source.id });
     };
     const onPlaying = () => markPlaying(source.id, false);

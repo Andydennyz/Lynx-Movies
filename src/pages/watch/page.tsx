@@ -1,5 +1,5 @@
 import { AlertTriangle, Compass, SearchX } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Empty,
@@ -15,6 +15,7 @@ import { useStreams } from "@/hooks/use-streams.ts";
 import { useTitleDetails } from "@/hooks/use-title-details.ts";
 import { getErrorMessage } from "@/services/api/client.ts";
 import type { ContentDetails } from "@/services/api/types.ts";
+import { parseResumePosition } from "@/lib/routes.ts";
 import { contentProvider } from "@/services/providers/provider-registry.ts";
 import PlayerSession from "./_components/player-session.tsx";
 
@@ -51,6 +52,8 @@ function WatchContent({
   details: ContentDetails;
 }) {
   const { selection } = useEpisodeSelection(details.seasonList);
+  const [searchParams] = useSearchParams();
+  const resumeAtSeconds = parseResumePosition(searchParams.get("t"));
   const target = {
     titleId: id,
     season: selection?.season.number,
@@ -101,9 +104,10 @@ function WatchContent({
     <PlayerSession
       key={`${id}:${target.season ?? ""}:${target.episode ?? ""}:${streams.data
         .map((source) => `${source.id}:${source.url}`)
-        .join("|")}`}
+        .join("|")}:${resumeAtSeconds ?? ""}`}
       details={details}
       sources={streams.data}
+      resumeAtSeconds={resumeAtSeconds}
     />
   );
 }
