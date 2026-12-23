@@ -23,12 +23,16 @@ export function toQualityOptions(renditions: Rendition[]): QualityOption[] {
   const heights = renditions.map((r) => r.height);
   return renditions
     .map((r, id) => {
-      const base = r.height > 0 ? `${r.height}p` : `${Math.round(r.bitrate / 1000)} kbps`;
-      const duplicate = r.height > 0 && heights.filter((h) => h === r.height).length > 1;
+      const base =
+        r.height > 0 ? `${r.height}p` : `${Math.round(r.bitrate / 1000)} kbps`;
+      const duplicate =
+        r.height > 0 && heights.filter((h) => h === r.height).length > 1;
       return {
         id,
         height: r.height,
-        label: duplicate ? `${base} · ${Math.round(r.bitrate / 1000)} kbps` : base,
+        label: duplicate
+          ? `${base} · ${Math.round(r.bitrate / 1000)} kbps`
+          : base,
       };
     })
     .sort((a, b) => b.height - a.height);
@@ -54,13 +58,16 @@ async function attachHls(
   const { default: Hls } = await import("hls.js");
   if (!Hls.isSupported()) {
     // Safari plays HLS natively without Media Source Extensions.
-    if (video.canPlayType("application/vnd.apple.mpegurl")) return attachDirect(video, url);
+    if (video.canPlayType("application/vnd.apple.mpegurl"))
+      return attachDirect(video, url);
     throw new Error("This browser cannot play HLS streams.");
   }
   const hls = new Hls({ enableWorker: true });
   hls.on(Hls.Events.MANIFEST_PARSED, () => {
     callbacks.onQualities(
-      toQualityOptions(hls.levels.map((l) => ({ height: l.height, bitrate: l.bitrate }))),
+      toQualityOptions(
+        hls.levels.map((l) => ({ height: l.height, bitrate: l.bitrate })),
+      ),
     );
   });
   hls.on(Hls.Events.ERROR, (_event, data) => {
@@ -88,7 +95,8 @@ async function attachDash(
   callbacks: EngineCallbacks,
 ): Promise<EngineHandle> {
   const dashjs = await import("dashjs");
-  if (!dashjs.supportsMediaSource()) throw new Error("This browser cannot play DASH streams.");
+  if (!dashjs.supportsMediaSource())
+    throw new Error("This browser cannot play DASH streams.");
   const player = dashjs.MediaPlayer().create();
   player.on("streamInitialized", () => {
     callbacks.onQualities(
@@ -99,20 +107,31 @@ async function attachDash(
       ),
     );
   });
-  player.on("error", () => callbacks.onFatal("The stream could not be loaded."));
+  player.on("error", () =>
+    callbacks.onFatal("The stream could not be loaded."),
+  );
   player.initialize(video, url, false);
   const setAuto = (enabled: boolean) =>
-    player.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: enabled } } } });
+    player.updateSettings({
+      streaming: { abr: { autoSwitchBitrate: { video: enabled } } },
+    });
   return {
     setQuality: (id) => {
       setAuto(id === AUTO_QUALITY);
-      if (id !== AUTO_QUALITY) player.setRepresentationForTypeByIndex("video", id);
+      if (id !== AUTO_QUALITY)
+        player.setRepresentationForTypeByIndex("video", id);
     },
     destroy: () => player.destroy(),
   };
 }
 
 type NativeKind = Exclude<StreamKind, "embed">;
+
+export function isNativeStreamSource(
+  source: StreamSource,
+): source is StreamSource & { kind: NativeKind } {
+  return source.kind !== "embed";
+}
 
 /** Loads the engine for the source onto the video element. Engines load lazily. */
 export async function attachEngine(

@@ -12,7 +12,9 @@ const ExplorePage = lazy(() => import("./pages/browse/explore.tsx"));
 const CategoryPage = lazy(() => import("./pages/browse/category.tsx"));
 const GenresPage = lazy(() => import("./pages/genres/page.tsx"));
 const RecentPage = lazy(() => import("./pages/recent/page.tsx"));
+const WatchlistPage = lazy(() => import("./pages/watchlist/page.tsx"));
 const TitlePage = lazy(() => import("./pages/title/page.tsx"));
+const WatchPage = lazy(() => import("./pages/watch/page.tsx"));
 
 function PageFallback() {
   return (
@@ -37,7 +39,9 @@ export default function App() {
               <Route path="/anime" element={<CategoryPage type="anime" />} />
               <Route path="/genres" element={<GenresPage />} />
               <Route path="/recent" element={<RecentPage />} />
+              <Route path="/watchlist" element={<WatchlistPage />} />
               <Route path="/title/:id" element={<TitlePage />} />
+              <Route path="/watch/:id" element={<WatchPage />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             </Route>
             <Route path="*" element={<NotFound />} />

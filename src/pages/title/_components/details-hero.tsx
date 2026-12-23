@@ -16,23 +16,30 @@ type Props = {
   details: ContentDetails;
   /** Label for the play button, e.g. "Play S1 E3". */
   playLabel: string;
+  playTo: string;
 };
 
 function getFacts(details: ContentDetails): string[] {
   const isEpisodic = details.type !== "movie" && details.format !== "movie";
   return [
     details.year ? String(details.year) : null,
-    !isEpisodic && details.runtimeMinutes ? formatRuntime(details.runtimeMinutes) : null,
+    !isEpisodic && details.runtimeMinutes
+      ? formatRuntime(details.runtimeMinutes)
+      : null,
     isEpisodic && details.seasons
       ? `${details.seasons} season${details.seasons > 1 ? "s" : ""}`
       : null,
     isEpisodic && details.episodes ? `${details.episodes} episodes` : null,
-    details.status ? (details.status === "ongoing" ? "Ongoing" : "Completed") : null,
+    details.status
+      ? details.status === "ongoing"
+        ? "Ongoing"
+        : "Completed"
+      : null,
   ].filter((fact): fact is string => fact !== null);
 }
 
 /** Backdrop, poster, key facts and the primary actions. */
-export default function DetailsHero({ details, playLabel }: Props) {
+export default function DetailsHero({ details, playLabel, playTo }: Props) {
   const reduceMotion = useReducedMotion();
   const inWatchlist = useIsInWatchlist(details.id);
   const toggleWatchlist = useLibraryStore((s) => s.toggleWatchlist);
@@ -77,7 +84,9 @@ export default function DetailsHero({ details, playLabel }: Props) {
           <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight text-balance text-white md:text-6xl">
             {details.title}
           </h1>
-          {details.tagline && <p className="text-base italic text-white/70">{details.tagline}</p>}
+          {details.tagline && (
+            <p className="text-base italic text-white/70">{details.tagline}</p>
+          )}
           {details.genres.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {details.genres.map((genre) => (
@@ -96,17 +105,20 @@ export default function DetailsHero({ details, playLabel }: Props) {
               {details.overview}
             </p>
           ) : (
-            <p className="text-sm text-white/60">No synopsis is available for this title.</p>
+            <p className="text-sm text-white/60">
+              No synopsis is available for this title.
+            </p>
           )}
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Button
-              size="lg"
-              className="gap-2 rounded-xl px-6"
-              onClick={() => toast("The player arrives in the next milestone.")}
-            >
-              <Play className="size-4 fill-current" /> {playLabel}
+            <Button asChild size="lg" className="gap-2 rounded-xl px-6">
+              <Link to={playTo}>
+                <Play className="size-4 fill-current" /> {playLabel}
+              </Link>
             </Button>
-            <TrailerDialog title={details.title} trailerUrl={details.trailerUrl} />
+            <TrailerDialog
+              title={details.title}
+              trailerUrl={details.trailerUrl}
+            />
             <Button
               size="lg"
               variant="secondary"
@@ -117,7 +129,11 @@ export default function DetailsHero({ details, playLabel }: Props) {
               aria-pressed={inWatchlist}
               onClick={handleWatchlist}
             >
-              {inWatchlist ? <BookmarkCheck className="size-4" /> : <Bookmark className="size-4" />}
+              {inWatchlist ? (
+                <BookmarkCheck className="size-4" />
+              ) : (
+                <Bookmark className="size-4" />
+              )}
               {inWatchlist ? "In watchlist" : "Watchlist"}
             </Button>
             <ShareButton title={details.title} />

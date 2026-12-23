@@ -26,13 +26,30 @@ export type NavItem = {
 
 export const NAV_ITEMS: NavItem[] = [
   { label: "Home", to: "/", icon: Home, ready: true, primary: true },
-  { label: "Explore", to: "/explore", icon: Compass, ready: true, primary: true },
+  {
+    label: "Explore",
+    to: "/explore",
+    icon: Compass,
+    ready: true,
+    primary: true,
+  },
   { label: "Movies", to: "/movies", icon: Film, ready: true },
   { label: "TV Series", to: "/series", icon: Tv, ready: true },
   { label: "Anime", to: "/anime", icon: Sparkles, ready: true, primary: true },
   { label: "Genres", to: "/genres", icon: Layers, ready: true },
-  { label: "My Watchlist", to: "/watchlist", icon: Bookmark, ready: false, primary: true },
-  { label: "Continue Watching", to: "/continue", icon: PlayCircle, ready: false },
+  {
+    label: "My Watchlist",
+    to: "/watchlist",
+    icon: Bookmark,
+    ready: true,
+    primary: true,
+  },
+  {
+    label: "Continue Watching",
+    to: "/continue",
+    icon: PlayCircle,
+    ready: false,
+  },
   { label: "Watch History", to: "/history", icon: History, ready: false },
   { label: "Recently Added", to: "/recent", icon: Clock, ready: true },
 ];

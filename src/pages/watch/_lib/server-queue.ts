@@ -4,6 +4,7 @@ import type { StreamSource } from "@/services/api/types.ts";
 export type ServerHealth =
   | { status: "untested" }
   | { status: "connecting" }
+  | { status: "ready" }
   | { status: "playing" }
   /** Embedded players load in an iframe and cannot report whether video plays. */
   | { status: "embedded" }
@@ -19,12 +20,16 @@ export type ServerState = {
 
 export type ServerAction =
   | { type: "select"; id: string }
-  | { type: "ready"; id: string; embedded: boolean }
+  | { type: "loaded"; id: string }
+  | { type: "playing"; id: string; embedded: boolean }
   | { type: "fail"; id: string; reason: string; autoFallback: boolean }
   | { type: "retryAll" };
 
 /** Preferred server first; otherwise keeps the order the data source returned. */
-export function orderSources(sources: StreamSource[], preferredServer?: string): StreamSource[] {
+export function orderSources(
+  sources: StreamSource[],
+  preferredServer?: string,
+): StreamSource[] {
   if (!preferredServer) return sources;
   const preferred = sources.filter((s) => s.server === preferredServer);
   return preferred.length === 0
@@ -42,11 +47,19 @@ const connectingHealth = (order: string[], activeId: string | null) =>
 
 export function initServerState(order: string[]): ServerState {
   const activeId = order[0] ?? null;
-  return { order, activeId, health: connectingHealth(order, activeId), attempt: 0 };
+  return {
+    order,
+    activeId,
+    health: connectingHealth(order, activeId),
+    attempt: 0,
+  };
 }
 
 /** Next server after `fromId` (wrapping around) that has not failed yet. */
-export function findNextCandidate(state: ServerState, fromId: string | null): string | null {
+export function findNextCandidate(
+  state: ServerState,
+  fromId: string | null,
+): string | null {
   const { order, health } = state;
   const start = fromId === null ? -1 : order.indexOf(fromId);
   for (let step = 1; step <= order.length; step++) {
@@ -56,7 +69,10 @@ export function findNextCandidate(state: ServerState, fromId: string | null): st
   return null;
 }
 
-export function serverReducer(state: ServerState, action: ServerAction): ServerState {
+export function serverReducer(
+  state: ServerState,
+  action: ServerAction,
+): ServerState {
   switch (action.type) {
     case "select": {
       if (!state.order.includes(action.id)) return state;
@@ -67,7 +83,14 @@ export function serverReducer(state: ServerState, action: ServerAction): ServerS
         health: { ...state.health, [action.id]: { status: "connecting" } },
       };
     }
-    case "ready": {
+    case "loaded": {
+      if (action.id !== state.activeId) return state;
+      return {
+        ...state,
+        health: { ...state.health, [action.id]: { status: "ready" } },
+      };
+    }
+    case "playing": {
       // Ignore late events from a server the user already left.
       if (action.id !== state.activeId) return state;
       return {
@@ -82,11 +105,16 @@ export function serverReducer(state: ServerState, action: ServerAction): ServerS
       if (action.id !== state.activeId) return state;
       const failed: ServerState = {
         ...state,
-        health: { ...state.health, [action.id]: { status: "failed", reason: action.reason } },
+        health: {
+          ...state.health,
+          [action.id]: { status: "failed", reason: action.reason },
+        },
       };
       if (!action.autoFallback) return failed;
       const next = findNextCandidate(failed, action.id);
-      return next === null ? failed : serverReducer(failed, { type: "select", id: next });
+      return next === null
+        ? failed
+        : serverReducer(failed, { type: "select", id: next });
     }
     case "retryAll": {
       const activeId = state.order[0] ?? null;

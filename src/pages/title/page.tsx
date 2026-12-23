@@ -20,6 +20,7 @@ import DetailsSkeleton from "./_components/details-skeleton.tsx";
 import EpisodeSelector from "@/components/media/episode-selector.tsx";
 import SimilarTitles from "./_components/similar-titles.tsx";
 import { useEpisodeSelection } from "@/hooks/use-episode-selection.ts";
+import { watchPath } from "@/lib/routes.ts";
 
 function Message({
   icon,
@@ -57,10 +58,13 @@ function DetailsBody({ details }: { details: ContentDetails }) {
     episodic && selection
       ? `Play S${selection.season.number} E${selection.episode.number}`
       : "Play";
+  const playTo = selection
+    ? watchPath(details.id, selection.season.number, selection.episode.number)
+    : watchPath(details.id);
 
   return (
     <>
-      <DetailsHero details={details} playLabel={playLabel} />
+      <DetailsHero details={details} playLabel={playLabel} playTo={playTo} />
       <div className="space-y-12 px-0 py-10">
         {episodic && (
           <div className="px-4 md:px-8">
@@ -109,7 +113,11 @@ export default function TitlePage() {
 
   if (isError) {
     return (
-      <Message icon={<AlertTriangle />} title="This title could not be loaded" description={getErrorMessage(error)}>
+      <Message
+        icon={<AlertTriangle />}
+        title="This title could not be loaded"
+        description={getErrorMessage(error)}
+      >
         <div className="flex gap-2">
           <Button onClick={() => void refetch()}>Try again</Button>
           <Button asChild variant="secondary">
