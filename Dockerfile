@@ -1,23 +1,30 @@
-# A multi-stage Dockerfile to build React Frontend application using Node.js and serving it static production files using Nginx.
-# Build our React Frontend appicaton using Node.js
-
-
-FROM node:22-alpine AS builder
+FROM node:22-alpine AS build
 
 WORKDIR /app
 
 COPY package*.json ./
-
 RUN npm ci
 
 COPY . .
 
+ARG VITE_HERCULES_WEBSITE_ID
+ARG VITE_API_BASE_URL
+ARG VITE_CONVEX_URL
+ARG VITE_HERCULES_OIDC_AUTHORITY
+ARG VITE_HERCULES_OIDC_CLIENT_ID
+ARG VITE_HERCULES_OIDC_PROMPT
+ARG VITE_HERCULES_OIDC_RESPONSE_TYPE
+ARG VITE_HERCULES_OIDC_SCOPE
+ARG VITE_HERCULES_OIDC_REDIRECT_URI
+
 RUN npm run build
 
-#serve the React static production files using Nginx
-FROM nginx:alpine AS production
+FROM nginxinc/nginx-unprivileged:alpine AS production
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=builder /app/dist /usr/share/nginx/html
+COPY --from=build /app/dist /usr/share/nginx/html
 
-EXPOSE 80
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+  CMD wget --quiet --tries=1 --spider http://127.0.0.1:8080/healthz || exit 1
