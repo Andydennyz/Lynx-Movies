@@ -54,6 +54,7 @@ function WatchContent({
   const { selection } = useEpisodeSelection(details.seasonList);
   const [searchParams] = useSearchParams();
   const resumeAtSeconds = parseResumePosition(searchParams.get("t"));
+  const autoPlay = searchParams.get("autoplay") === "1";
   const target = {
     titleId: id,
     season: selection?.season.number,
@@ -108,6 +109,7 @@ function WatchContent({
       details={details}
       sources={streams.data}
       resumeAtSeconds={resumeAtSeconds}
+      autoPlay={autoPlay}
     />
   );
 }

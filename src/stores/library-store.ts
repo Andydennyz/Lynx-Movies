@@ -26,6 +26,8 @@ export type ProgressUpdate = {
   season?: number;
   episode?: number;
   episodeLabel?: string;
+  /** The title is complete, so it should leave Continue Watching. */
+  completed?: boolean;
 };
 
 type LibraryState = {
@@ -73,9 +75,16 @@ export const useLibraryStore = create<LibraryState>()(
         season,
         episode,
         episodeLabel,
+        completed,
       }) =>
         set((s) => {
-          if (!(durationSeconds > 0)) return s;
+          if (
+            !(durationSeconds > 0) ||
+            !Number.isFinite(positionSeconds) ||
+            !Number.isFinite(durationSeconds)
+          ) {
+            return s;
+          }
           const now = new Date().toISOString();
           const existing = s.continueWatching.find((c) => c.id === item.id);
           const existingHistory = s.watchHistory.find((c) => c.id === item.id);
@@ -99,7 +108,9 @@ export const useLibraryStore = create<LibraryState>()(
           };
           const otherHistory = s.watchHistory.filter((c) => c.id !== item.id);
           return {
-            continueWatching: [entry, ...others].slice(0, MAX_CONTINUE_ENTRIES),
+            continueWatching: completed
+              ? others
+              : [entry, ...others].slice(0, MAX_CONTINUE_ENTRIES),
             watchHistory: [historyEntry, ...otherHistory].slice(
               0,
               MAX_HISTORY_ENTRIES,

@@ -16,7 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Empty,
@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/empty.tsx";
 import { useEpisodeSelection } from "@/hooks/use-episode-selection.ts";
 import { titlePath } from "@/lib/routes.ts";
+import { getNextEpisodeSelection } from "@/lib/episode-progression.ts";
 import type { ContentDetails, StreamSource } from "@/services/api/types.ts";
 import { useLibraryStore } from "@/stores/library-store.ts";
 import { usePreferencesStore } from "@/stores/preferences-store.ts";
@@ -53,6 +54,7 @@ type Props = {
   details: ContentDetails;
   sources: StreamSource[];
   resumeAtSeconds?: number;
+  autoPlay?: boolean;
 };
 
 function healthLabel(health: ServerHealth | undefined): string {
@@ -186,14 +188,17 @@ export default function PlayerSession({
   details,
   sources,
   resumeAtSeconds,
+  autoPlay = false,
 }: Props) {
   const { selection, select } = useEpisodeSelection(details.seasonList);
+  const [, setSearchParams] = useSearchParams();
   const theaterMode = usePreferencesStore((state) => state.theaterMode);
   const toggleTheaterMode = usePreferencesStore(
     (state) => state.toggleTheaterMode,
   );
   const preferredServer = usePreferencesStore((state) => state.preferredServer);
   const autoFallback = usePreferencesStore((state) => state.autoFallback);
+  const autoPlayNext = usePreferencesStore((state) => state.autoplayNext);
   const volume = usePreferencesStore((state) => state.volume);
   const muted = usePreferencesStore((state) => state.muted);
   const setVolume = usePreferencesStore((state) => state.setVolume);
@@ -217,6 +222,9 @@ export default function PlayerSession({
   const [qualities, setQualities] = useState<QualityOption[]>([]);
   const [selectedQuality, setSelectedQuality] = useState(AUTO_QUALITY);
   const [failureMessage, setFailureMessage] = useState<string | null>(null);
+  const [playbackEnded, setPlaybackEnded] = useState(false);
+  const [countdownSeconds, setCountdownSeconds] = useState<number | null>(null);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const selectedQualityRef = useRef(AUTO_QUALITY);
   const lastProgressRef = useRef(0);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -224,6 +232,7 @@ export default function PlayerSession({
   const connectionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const failureKeyRef = useRef<string | null>(null);
   const resumePositionRef = useRef(resumeAtSeconds);
+  const autoPlayOnLoadRef = useRef(autoPlay);
 
   const sourceById = useMemo(
     () => new Map(sources.map((source) => [source.id, source])),
@@ -234,6 +243,10 @@ export default function PlayerSession({
     : undefined;
   const nextCandidate = findNextCandidate(state, state.activeId);
   const isEpisodic = details.type === "series" || details.format === "series";
+  const nextEpisode = useMemo(
+    () => getNextEpisodeSelection(details.seasonList, selection),
+    [details.seasonList, selection],
+  );
 
   const clearConnectionTimer = useCallback(() => {
     if (connectionTimerRef.current !== null) {
@@ -241,6 +254,18 @@ export default function PlayerSession({
       connectionTimerRef.current = null;
     }
   }, []);
+
+  const clearAutoPlayParam = useCallback(() => {
+    setSearchParams(
+      (previous) => {
+        if (!previous.has("autoplay")) return previous;
+        const next = new URLSearchParams(previous);
+        next.delete("autoplay");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [setSearchParams]);
 
   const failActive = useCallback(
     (id: string, reason: string) => {
@@ -261,9 +286,107 @@ export default function PlayerSession({
     (id: string, embedded: boolean) => {
       clearConnectionTimer();
       dispatch({ type: "playing", id, embedded });
+      setAutoplayBlocked(false);
+      autoPlayOnLoadRef.current = false;
+      clearAutoPlayParam();
     },
-    [clearConnectionTimer],
+    [clearAutoPlayParam, clearConnectionTimer],
   );
+
+  const persistVideoProgress = useCallback(
+    (video: HTMLVideoElement | null = videoRef.current, completed = false) => {
+      if (!video || !Number.isFinite(video.duration) || video.duration <= 0) {
+        return;
+      }
+      const positionSeconds = completed ? video.duration : video.currentTime;
+      if (!Number.isFinite(positionSeconds) || positionSeconds <= 0) return;
+
+      saveProgress({
+        item: details,
+        positionSeconds,
+        durationSeconds: video.duration,
+        season: selection?.season.number,
+        episode: selection?.episode.number,
+        episodeLabel: selection
+          ? `S${selection.season.number} E${selection.episode.number}`
+          : undefined,
+        completed,
+      });
+      lastProgressRef.current = positionSeconds;
+    },
+    [details, saveProgress, selection],
+  );
+
+  const playNextEpisode = useCallback(() => {
+    if (!nextEpisode) return;
+    setPlaybackEnded(false);
+    setCountdownSeconds(null);
+    setAutoplayBlocked(false);
+    select(nextEpisode.season.number, nextEpisode.episode.number, true);
+  }, [nextEpisode, select]);
+
+  const finishPlayback = useCallback(() => {
+    persistVideoProgress(videoRef.current, !nextEpisode);
+    setPlaybackEnded(true);
+    setCountdownSeconds(nextEpisode && autoPlayNext ? 10 : null);
+  }, [autoPlayNext, nextEpisode, persistVideoProgress]);
+
+  useEffect(() => {
+    if (
+      !playbackEnded ||
+      countdownSeconds === null ||
+      !autoPlayNext ||
+      !nextEpisode
+    ) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (countdownSeconds <= 1) playNextEpisode();
+      else setCountdownSeconds(countdownSeconds - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [
+    autoPlayNext,
+    countdownSeconds,
+    nextEpisode,
+    playNextEpisode,
+    playbackEnded,
+  ]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !activeSource || !isNativeStreamSource(activeSource)) return;
+    const saveOnLeave = () =>
+      persistVideoProgress(video, video.ended && !nextEpisode);
+    window.addEventListener("pagehide", saveOnLeave);
+    return () => {
+      window.removeEventListener("pagehide", saveOnLeave);
+      saveOnLeave();
+    };
+  }, [activeSource, nextEpisode, persistVideoProgress, state.attempt]);
+
+  const onPause = () => {
+    const video = videoRef.current;
+    persistVideoProgress(video, Boolean(video?.ended && !nextEpisode));
+  };
+
+  const onTimeUpdate = () => {
+    const video = videoRef.current;
+    if (
+      !video ||
+      !Number.isFinite(video.duration) ||
+      video.duration <= 0 ||
+      !Number.isFinite(video.currentTime)
+    ) {
+      return;
+    }
+    if (Math.abs(video.currentTime - lastProgressRef.current) < 15) return;
+    persistVideoProgress(video);
+  };
+
+  const handleEnded = () => {
+    finishPlayback();
+  };
 
   useEffect(() => {
     if (!activeSource) {
@@ -303,6 +426,11 @@ export default function PlayerSession({
         resumePositionRef.current = undefined;
       }
       dispatch({ type: "loaded", id: source.id });
+      if (autoPlayOnLoadRef.current) {
+        void video.play().catch(() => {
+          if (!cancelled) setAutoplayBlocked(true);
+        });
+      }
     };
     const onPlaying = () => markPlaying(source.id, false);
     const onError = () =>
@@ -392,6 +520,8 @@ export default function PlayerSession({
     setQualities([]);
     setSelectedQuality(AUTO_QUALITY);
     selectedQualityRef.current = AUTO_QUALITY;
+    setPlaybackEnded(false);
+    setCountdownSeconds(null);
     setPreferredServer(source.server);
     dispatch({ type: "select", id: source.id });
   };
@@ -402,6 +532,8 @@ export default function PlayerSession({
     setQualities([]);
     setSelectedQuality(AUTO_QUALITY);
     selectedQualityRef.current = AUTO_QUALITY;
+    setPlaybackEnded(false);
+    setCountdownSeconds(null);
     dispatch({ type: "retryAll" });
   };
 
@@ -409,29 +541,6 @@ export default function PlayerSession({
     if (!nextCandidate) return;
     const nextSource = sourceById.get(nextCandidate);
     if (nextSource) chooseServer(nextSource);
-  };
-
-  const onTimeUpdate = () => {
-    const video = videoRef.current;
-    if (!video || !Number.isFinite(video.duration) || video.duration <= 0)
-      return;
-    if (
-      video.currentTime - lastProgressRef.current < 15 &&
-      video.currentTime < video.duration - 1
-    ) {
-      return;
-    }
-    lastProgressRef.current = video.currentTime;
-    saveProgress({
-      item: details,
-      positionSeconds: video.currentTime,
-      durationSeconds: video.duration,
-      season: selection?.season.number,
-      episode: selection?.episode.number,
-      episodeLabel: selection
-        ? `S${selection.season.number} E${selection.episode.number}`
-        : undefined,
-    });
   };
 
   const handleVolumeChange = () => {
@@ -514,7 +623,10 @@ export default function PlayerSession({
             controls
             playsInline
             preload="metadata"
+            autoPlay={autoPlay}
             onTimeUpdate={onTimeUpdate}
+            onPause={onPause}
+            onEnded={handleEnded}
             onVolumeChange={handleVolumeChange}
             aria-label={`Play ${details.title}`}
           >
@@ -573,6 +685,61 @@ export default function PlayerSession({
                   Retry all servers
                 </Button>
               </div>
+            </div>
+          )}
+          {autoplayBlocked && !playbackEnded && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-14 flex justify-center px-4">
+              <p className="rounded-full bg-black/80 px-4 py-2 text-sm text-white">
+                Autoplay was blocked. Press Play to continue.
+              </p>
+            </div>
+          )}
+          {playbackEnded && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/85 p-6 text-center">
+              <Play className="size-8 text-primary" />
+              <h2 className="font-display text-xl font-semibold text-white">
+                {nextEpisode ? "Up next" : "Playback complete"}
+              </h2>
+              {nextEpisode ? (
+                <>
+                  <p className="max-w-lg text-sm text-white/75">
+                    S{nextEpisode.season.number} E{nextEpisode.episode.number}
+                    {nextEpisode.episode.title
+                      ? ` · ${nextEpisode.episode.title}`
+                      : ""}
+                  </p>
+                  {autoPlayNext && countdownSeconds !== null && (
+                    <p className="text-sm text-white/75" aria-live="polite">
+                      Starting in {countdownSeconds} seconds
+                    </p>
+                  )}
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button onClick={playNextEpisode} className="gap-2">
+                      <Play className="size-3.5 fill-current" />
+                      Play next episode
+                    </Button>
+                    {autoPlayNext && countdownSeconds !== null && (
+                      <Button
+                        variant="secondary"
+                        onClick={() => setCountdownSeconds(null)}
+                      >
+                        Cancel autoplay
+                      </Button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="max-w-lg text-sm text-white/75">
+                    {isEpisodic
+                      ? "You have reached the last available episode."
+                      : "You have finished this title."}
+                  </p>
+                  <Button asChild variant="secondary">
+                    <Link to={titlePath(details.id)}>Back to title</Link>
+                  </Button>
+                </>
+              )}
             </div>
           )}
         </div>

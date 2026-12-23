@@ -52,6 +52,24 @@ describe("library watch history", () => {
     expect(history[0]?.positionSeconds).toBe(45);
   });
 
+  it("removes completed titles from continue watching but keeps their history", () => {
+    useLibraryStore.getState().saveProgress({
+      item: item("movie-1"),
+      positionSeconds: 30,
+      durationSeconds: 120,
+    });
+
+    useLibraryStore.getState().saveProgress({
+      item: item("movie-1"),
+      positionSeconds: 120,
+      durationSeconds: 120,
+      completed: true,
+    });
+
+    expect(useLibraryStore.getState().continueWatching).toHaveLength(0);
+    expect(useLibraryStore.getState().watchHistory[0]?.progress).toBe(1);
+  });
+
   it("removes or clears history without changing continue watching", () => {
     useLibraryStore.getState().saveProgress({
       item: item("movie-1"),

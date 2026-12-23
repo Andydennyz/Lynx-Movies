@@ -50,6 +50,7 @@ export default function SettingsPage() {
   );
   const preferredServer = usePreferencesStore((state) => state.preferredServer);
   const autoFallback = usePreferencesStore((state) => state.autoFallback);
+  const autoplayNext = usePreferencesStore((state) => state.autoplayNext);
   const volume = usePreferencesStore((state) => state.volume);
   const muted = usePreferencesStore((state) => state.muted);
 
@@ -65,6 +66,7 @@ export default function SettingsPage() {
     (state) => state.setPreferredServer,
   );
   const setAutoFallback = usePreferencesStore((state) => state.setAutoFallback);
+  const setAutoplayNext = usePreferencesStore((state) => state.setAutoplayNext);
   const setVolume = usePreferencesStore((state) => state.setVolume);
 
   return (
@@ -189,6 +191,13 @@ export default function SettingsPage() {
             description="Try another available server when the current stream fails."
             checked={autoFallback}
             onCheckedChange={setAutoFallback}
+          />
+          <SettingRow
+            id="autoplay-next"
+            title="Autoplay next episode"
+            description="Show a countdown and start the next episode when one is available."
+            checked={autoplayNext}
+            onCheckedChange={setAutoplayNext}
           />
           <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>

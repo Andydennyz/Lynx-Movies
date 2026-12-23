@@ -33,13 +33,15 @@ export function useEpisodeSelection(seasons: Season[]) {
   }, [seasons, seasonParam, episodeParam]);
 
   const select = useCallback(
-    (seasonNumber: number, episodeNumber: number) => {
+    (seasonNumber: number, episodeNumber: number, autoPlay = false) => {
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev);
           next.set("s", String(seasonNumber));
           next.set("e", String(episodeNumber));
           next.delete("t");
+          if (autoPlay) next.set("autoplay", "1");
+          else next.delete("autoplay");
           return next;
         },
         { replace: true },
