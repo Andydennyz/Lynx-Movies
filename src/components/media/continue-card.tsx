@@ -10,9 +10,13 @@ import Artwork from "./artwork.tsx";
 export default function ContinueCard({
   entry,
   className,
+  onRemove,
+  removeLabel,
 }: {
   entry: ProgressEntry;
   className?: string;
+  onRemove?: () => void;
+  removeLabel?: string;
 }) {
   const remove = useLibraryStore((s) => s.removeContinueWatching);
   const navigate = useNavigate();
@@ -57,10 +61,13 @@ export default function ContinueCard({
         </div>
         <button
           type="button"
-          aria-label={`Remove ${entry.title} from Continue Watching`}
+          aria-label={
+            removeLabel ?? `Remove ${entry.title} from Continue Watching`
+          }
           onClick={(e) => {
             e.stopPropagation();
-            remove(entry.id);
+            if (onRemove) onRemove();
+            else remove(entry.id);
           }}
           className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur transition hover:bg-black/80 focus-visible:opacity-100 group-hover/card:opacity-100"
         >

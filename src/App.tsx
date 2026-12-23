@@ -14,6 +14,8 @@ const GenresPage = lazy(() => import("./pages/genres/page.tsx"));
 const RecentPage = lazy(() => import("./pages/recent/page.tsx"));
 const WatchlistPage = lazy(() => import("./pages/watchlist/page.tsx"));
 const ContinuePage = lazy(() => import("./pages/continue/page.tsx"));
+const HistoryPage = lazy(() => import("./pages/history/page.tsx"));
+const SettingsPage = lazy(() => import("./pages/settings/page.tsx"));
 const TitlePage = lazy(() => import("./pages/title/page.tsx"));
 const WatchPage = lazy(() => import("./pages/watch/page.tsx"));
 
@@ -42,6 +44,8 @@ export default function App() {
               <Route path="/recent" element={<RecentPage />} />
               <Route path="/watchlist" element={<WatchlistPage />} />
               <Route path="/continue" element={<ContinuePage />} />
+              <Route path="/history" element={<HistoryPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="/title/:id" element={<TitlePage />} />
               <Route path="/watch/:id" element={<WatchPage />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

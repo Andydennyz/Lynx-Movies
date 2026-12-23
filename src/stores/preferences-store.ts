@@ -37,7 +37,7 @@ type PreferencesState = {
   volume: number;
   muted: boolean;
   setAppName: (name: string) => void;
-  setPreferredServer: (server: string) => void;
+  setPreferredServer: (server: string | undefined) => void;
   setAutoFallback: (value: boolean) => void;
   setAutoplayNext: (value: boolean) => void;
   toggleTheaterMode: () => void;
@@ -62,13 +62,13 @@ export const usePreferencesStore = create<PreferencesState>()(
       theaterMode: false,
       volume: 1,
       muted: false,
-      setAppName: (name) =>
-        set({ appName: name.trim() || DEFAULT_APP_NAME }),
+      setAppName: (name) => set({ appName: name.trim() || DEFAULT_APP_NAME }),
       setPreferredServer: (server) => set({ preferredServer: server }),
       setAutoFallback: (value) => set({ autoFallback: value }),
       setAutoplayNext: (value) => set({ autoplayNext: value }),
       toggleTheaterMode: () => set((s) => ({ theaterMode: !s.theaterMode })),
-      setVolume: (volume, muted) => set({ volume: Math.min(1, Math.max(0, volume)), muted }),
+      setVolume: (volume, muted) =>
+        set({ volume: Math.min(1, Math.max(0, volume)), muted }),
       toggleSidebar: () =>
         set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),

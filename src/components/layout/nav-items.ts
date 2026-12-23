@@ -50,7 +50,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: PlayCircle,
     ready: true,
   },
-  { label: "Watch History", to: "/history", icon: History, ready: false },
+  { label: "Watch History", to: "/history", icon: History, ready: true },
   { label: "Recently Added", to: "/recent", icon: Clock, ready: true },
 ];
 
@@ -58,7 +58,7 @@ export const SETTINGS_ITEM: NavItem = {
   label: "Settings",
   to: "/settings",
   icon: Settings,
-  ready: false,
+  ready: true,
 };
 
 export const BRAND_ICON = Clapperboard;

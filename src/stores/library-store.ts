@@ -31,13 +31,17 @@ export type ProgressUpdate = {
 type LibraryState = {
   watchlist: SavedTitle[];
   continueWatching: ProgressEntry[];
+  watchHistory: ProgressEntry[];
   toggleWatchlist: (item: ContentSummary) => void;
   saveProgress: (update: ProgressUpdate) => void;
   removeContinueWatching: (id: string) => void;
+  removeWatchHistory: (id: string) => void;
+  clearWatchHistory: () => void;
 };
 
 /** Keeps the local list small; oldest entries drop off first. */
 const MAX_CONTINUE_ENTRIES = 30;
+const MAX_HISTORY_ENTRIES = 100;
 
 const toSaved = (item: ContentSummary): SavedTitle => ({
   id: item.id,
@@ -55,21 +59,33 @@ export const useLibraryStore = create<LibraryState>()(
     (set) => ({
       watchlist: [],
       continueWatching: [],
+      watchHistory: [],
       toggleWatchlist: (item) =>
         set((s) => ({
           watchlist: s.watchlist.some((w) => w.id === item.id)
             ? s.watchlist.filter((w) => w.id !== item.id)
             : [toSaved(item), ...s.watchlist],
         })),
-      saveProgress: ({ item, positionSeconds, durationSeconds, season, episode, episodeLabel }) =>
+      saveProgress: ({
+        item,
+        positionSeconds,
+        durationSeconds,
+        season,
+        episode,
+        episodeLabel,
+      }) =>
         set((s) => {
           if (!(durationSeconds > 0)) return s;
           const now = new Date().toISOString();
           const existing = s.continueWatching.find((c) => c.id === item.id);
+          const existingHistory = s.watchHistory.find((c) => c.id === item.id);
           const entry: ProgressEntry = {
             ...toSaved(item),
             addedAt: existing?.addedAt ?? now,
-            progress: Math.min(1, Math.max(0, positionSeconds / durationSeconds)),
+            progress: Math.min(
+              1,
+              Math.max(0, positionSeconds / durationSeconds),
+            ),
             positionSeconds,
             season,
             episode,
@@ -77,12 +93,28 @@ export const useLibraryStore = create<LibraryState>()(
             updatedAt: now,
           };
           const others = s.continueWatching.filter((c) => c.id !== item.id);
-          return { continueWatching: [entry, ...others].slice(0, MAX_CONTINUE_ENTRIES) };
+          const historyEntry: ProgressEntry = {
+            ...entry,
+            addedAt: existingHistory?.addedAt ?? now,
+          };
+          const otherHistory = s.watchHistory.filter((c) => c.id !== item.id);
+          return {
+            continueWatching: [entry, ...others].slice(0, MAX_CONTINUE_ENTRIES),
+            watchHistory: [historyEntry, ...otherHistory].slice(
+              0,
+              MAX_HISTORY_ENTRIES,
+            ),
+          };
         }),
       removeContinueWatching: (id) =>
         set((s) => ({
           continueWatching: s.continueWatching.filter((c) => c.id !== id),
         })),
+      removeWatchHistory: (id) =>
+        set((s) => ({
+          watchHistory: s.watchHistory.filter((entry) => entry.id !== id),
+        })),
+      clearWatchHistory: () => set({ watchHistory: [] }),
     }),
     { name: "astrid-library" },
   ),
