@@ -8,7 +8,6 @@ RUN npm ci
 COPY . .
 
 ARG VITE_HERCULES_WEBSITE_ID
-ARG VITE_API_BASE_URL
 ARG VITE_CONVEX_URL
 ARG VITE_HERCULES_OIDC_AUTHORITY
 ARG VITE_HERCULES_OIDC_CLIENT_ID
@@ -21,7 +20,7 @@ RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:alpine AS production
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 8080

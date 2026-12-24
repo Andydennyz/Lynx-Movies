@@ -1,5 +1,3 @@
-import { API_ENDPOINTS } from "./endpoints.ts";
-
 export type ApiErrorKind = "network" | "timeout" | "http" | "parse" | "config";
 
 export class ApiError extends Error {
@@ -15,17 +13,6 @@ export class ApiError extends Error {
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
-
-/** Resolves an endpoint path against the configured base URL and validates it. */
-export function buildUrl(path: string): string {
-  const base = API_ENDPOINTS.baseUrl;
-  if (!base) throw new ApiError("config", "No API base URL is configured.");
-  const url = new URL(path, base);
-  if (url.protocol !== "https:" && url.protocol !== "http:") {
-    throw new ApiError("config", "The API URL must use http or https.");
-  }
-  return url.toString();
-}
 
 type FetchOptions = { signal?: AbortSignal; timeoutMs?: number };
 

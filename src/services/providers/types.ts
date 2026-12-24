@@ -4,16 +4,14 @@ import type {
   CollectionKey,
   ContentDetails,
   ContentSummary,
-  DataOrigin,
   PlaybackTarget,
   StreamSource,
 } from "../api/types.ts";
 
-/** Every data source (mock or live) implements this contract. */
+/** A metadata source used by the title, browse, and search screens. */
 export type ContentProvider = {
   id: string;
   label: string;
-  origin: DataOrigin;
   /** Collections this provider can serve. The UI hides everything else. */
   collections: readonly CollectionKey[];
   /** What this provider can do beyond collections. */

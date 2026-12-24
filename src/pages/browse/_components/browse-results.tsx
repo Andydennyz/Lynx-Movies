@@ -35,8 +35,7 @@ function Unsupported() {
         </EmptyMedia>
         <EmptyTitle>Browsing is not available yet</EmptyTitle>
         <EmptyDescription>
-          Your API is connected, but no browse endpoint is configured. Add one in the API settings
-          file to enable filters, sorting and search.
+          Browsing is temporarily unavailable. Please try again later.
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

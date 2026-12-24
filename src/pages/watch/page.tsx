@@ -67,7 +67,7 @@ function WatchContent({
       <WatchMessage
         icon={<AlertTriangle />}
         title="Playback is not configured"
-        description="Configure a stream endpoint for the connected content provider to play titles."
+        description="TMDB supplies title information and trailers, not full-length streams. Add a playback provider to watch titles."
       >
         <Button asChild variant="secondary">
           <Link to={`/title/${encodeURIComponent(id)}`}>Back to title</Link>

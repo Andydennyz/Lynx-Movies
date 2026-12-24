@@ -79,7 +79,7 @@ function HeroSlide({ item }: { item: ContentSummary }) {
         )}
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <Button size="lg" className="gap-2 rounded-xl px-6" onClick={() => navigate(titlePath(item.id))}>
-            <Play className="size-4 fill-current" /> Watch Now
+            <Play className="size-4 fill-current" /> View Title
           </Button>
           <Button
             size="lg"

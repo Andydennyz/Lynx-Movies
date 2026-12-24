@@ -16,7 +16,7 @@ type Props = {
   details: ContentDetails;
   /** Label for the play button, e.g. "Play S1 E3". */
   playLabel: string;
-  playTo: string;
+  playTo: string | null;
 };
 
 function getFacts(details: ContentDetails): string[] {
@@ -110,11 +110,22 @@ export default function DetailsHero({ details, playLabel, playTo }: Props) {
             </p>
           )}
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Button asChild size="lg" className="gap-2 rounded-xl px-6">
-              <Link to={playTo}>
-                <Play className="size-4 fill-current" /> {playLabel}
-              </Link>
-            </Button>
+            {playTo ? (
+              <Button asChild size="lg" className="gap-2 rounded-xl px-6">
+                <Link to={playTo}>
+                  <Play className="size-4 fill-current" /> {playLabel}
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                size="lg"
+                className="gap-2 rounded-xl px-6"
+                disabled
+                title="TMDB does not provide playable streams"
+              >
+                <Play className="size-4 fill-current" /> Streaming unavailable
+              </Button>
+            )}
             <TrailerDialog
               title={details.title}
               trailerUrl={details.trailerUrl}

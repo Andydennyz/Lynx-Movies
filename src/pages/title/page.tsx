@@ -55,12 +55,16 @@ function DetailsBody({ details }: { details: ContentDetails }) {
   const { selection, select } = useEpisodeSelection(details.seasonList);
   const episodic = isEpisodic(details);
   const playLabel =
-    episodic && selection
+    !contentProvider.capabilities.streams
+      ? "Streaming unavailable"
+      : episodic && selection
       ? `Play S${selection.season.number} E${selection.episode.number}`
       : "Play";
-  const playTo = selection
-    ? watchPath(details.id, selection.season.number, selection.episode.number)
-    : watchPath(details.id);
+  const playTo = !contentProvider.capabilities.streams
+    ? null
+    : selection
+      ? watchPath(details.id, selection.season.number, selection.episode.number)
+      : watchPath(details.id);
 
   return (
     <>

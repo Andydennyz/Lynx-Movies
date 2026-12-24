@@ -1,0 +1,175 @@
+import { describe, expect, it, vi } from "vitest";
+import { createTmdbProvider, mapTmdbItem } from "./tmdb-provider.ts";
+
+const genreMap = new Map([
+  [16, "Animation"],
+  [18, "Drama"],
+]);
+
+describe("TMDB mapping", () => {
+  it("maps real media metadata and identifies Japanese animation", () => {
+    expect(
+      mapTmdbItem(
+        {
+          id: 101,
+          media_type: "tv",
+          name: "A Real Series",
+          first_air_date: "2022-04-01",
+          original_language: "ja",
+          genre_ids: [16, 18],
+          poster_path: "/poster.jpg",
+          vote_average: 8.4,
+        },
+        genreMap,
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        id: "tv-101",
+        type: "anime",
+        format: "series",
+        title: "A Real Series",
+        year: 2022,
+        genres: ["Animation", "Drama"],
+        posterUrl: "https://image.tmdb.org/t/p/w500/poster.jpg",
+        rating: 8.4,
+      }),
+    );
+  });
+
+  it("does not map people or malformed records into titles", () => {
+    expect(
+      mapTmdbItem({ id: 5, media_type: "person", name: "A Person" }, genreMap),
+    ).toBeNull();
+    expect(
+      mapTmdbItem({ id: "not-numeric", title: "Bad ID" }, genreMap, "movie"),
+    ).toBeNull();
+  });
+});
+
+describe("TMDB provider", () => {
+  it("loads real movie collections and maps genre names", async () => {
+    const fetcher = vi.fn(async (path: string) => {
+      if (path.startsWith("genre/"))
+        return { genres: [{ id: 18, name: "Drama" }] };
+      if (path === "movie/popular") {
+        return {
+          page: 1,
+          total_pages: 4,
+          results: [
+            {
+              id: 7,
+              title: "A Real Movie",
+              release_date: "2024-06-01",
+              genre_ids: [18],
+              vote_average: 7.5,
+            },
+          ],
+        };
+      }
+      throw new Error(`Unexpected TMDB path: ${path}`);
+    });
+    const provider = createTmdbProvider(fetcher);
+
+    const movies = await provider.getCollection("popular-movies");
+
+    expect(movies).toEqual([
+      expect.objectContaining({
+        id: "movie-7",
+        title: "A Real Movie",
+        type: "movie",
+        year: 2024,
+        genres: ["Drama"],
+      }),
+    ]);
+    expect(fetcher).toHaveBeenCalledWith(
+      "movie/popular",
+      { page: "1" },
+      undefined,
+    );
+  });
+
+  it("maps TV credits, trailers, and actual season episodes", async () => {
+    const fetcher = vi.fn(async (path: string) => {
+      if (path === "tv/200") {
+        return {
+          id: 200,
+          name: "A Real Anime",
+          first_air_date: "2021-01-01",
+          original_language: "ja",
+          genres: [{ id: 16, name: "Animation" }],
+          seasons: [
+            { season_number: 0, episode_count: 2 },
+            { season_number: 1, episode_count: 1 },
+          ],
+          created_by: [{ name: "Creator" }],
+        };
+      }
+      if (path === "tv/200/credits") {
+        return { cast: [{ name: "Actor" }] };
+      }
+      if (path === "tv/200/videos") {
+        return {
+          results: [
+            {
+              site: "YouTube",
+              type: "Trailer",
+              key: "abcdefghijk",
+              official: true,
+            },
+          ],
+        };
+      }
+      if (path === "tv/200/season/1") {
+        return {
+          season_number: 1,
+          name: "Season 1",
+          episodes: [
+            {
+              id: 300,
+              episode_number: 1,
+              name: "The First Episode",
+              still_path: "/still.jpg",
+              runtime: 24,
+            },
+          ],
+        };
+      }
+      throw new Error(`Unexpected TMDB path: ${path}`);
+    });
+    const provider = createTmdbProvider(fetcher);
+
+    const details = await provider.getDetails("tv-200");
+
+    expect(details).toEqual(
+      expect.objectContaining({
+        id: "tv-200",
+        type: "anime",
+        format: "series",
+        cast: ["Actor"],
+        directors: ["Creator"],
+        trailerUrl: "https://www.youtube.com/watch?v=abcdefghijk",
+        seasonList: [
+          {
+            number: 1,
+            title: "Season 1",
+            episodes: [
+              expect.objectContaining({
+                id: "300",
+                number: 1,
+                title: "The First Episode",
+                runtimeMinutes: 24,
+              }),
+            ],
+          },
+        ],
+      }),
+    );
+  });
+
+  it("does not invent playback streams for TMDB titles", async () => {
+    const provider = createTmdbProvider(vi.fn());
+
+    expect(provider.capabilities.streams).toBe(false);
+    expect(await provider.getStreams({ titleId: "movie-10" })).toEqual([]);
+  });
+});

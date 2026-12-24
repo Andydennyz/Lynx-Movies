@@ -1,6 +1,4 @@
 import { motion } from "motion/react";
-import { Database } from "lucide-react";
-import { contentProvider } from "@/services/providers/provider-registry.ts";
 import { usePreferencesStore, type HomeSectionId } from "@/stores/preferences-store.ts";
 import CollectionRow from "./home/_components/collection-row.tsx";
 import ContinueWatchingRow from "./home/_components/continue-watching-row.tsx";
@@ -45,23 +43,11 @@ function AnimeUniverse() {
 export default function Index() {
   const hidden = usePreferencesStore((s) => s.hiddenHomeSections);
   const show = (id: HomeSectionId) => !hidden.includes(id);
-  const isMock = contentProvider.origin === "mock";
-
   return (
     <div className="pb-8">
       <FeaturedHero />
 
       <div className="relative z-10 -mt-6 space-y-10">
-        {isMock && (
-          <div className="mx-4 flex items-start gap-3 rounded-2xl bg-amber-400/10 p-3.5 text-sm ring-1 ring-amber-400/25 md:mx-8">
-            <Database className="mt-0.5 size-4 shrink-0 text-amber-300" />
-            <p className="text-amber-100/90">
-              <span className="font-semibold">Sample data.</span> These titles are fictional
-              placeholders. They will be replaced as soon as your API endpoints are connected.
-            </p>
-          </div>
-        )}
-
         <div className="flex justify-end px-4 md:px-8">
           <CustomizeHome />
         </div>

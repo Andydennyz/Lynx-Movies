@@ -18,9 +18,8 @@ docker compose down
 ```
 
 The Compose file forwards the app's public Vite settings, including
-`VITE_API_BASE_URL`, `VITE_CONVEX_URL`, `VITE_HERCULES_WEBSITE_ID`, and the
-OIDC settings. OIDC authority and client ID can be left unset for a local
-sample-data preview, but sign-in requires valid
+`VITE_CONVEX_URL`, `VITE_HERCULES_WEBSITE_ID`, and the OIDC settings. Sign-in
+requires valid
 `VITE_HERCULES_OIDC_AUTHORITY` and `VITE_HERCULES_OIDC_CLIENT_ID` values.
 Register the redirect URI (default
 `http://localhost:8080/auth/callback`) with your identity provider. For
@@ -33,3 +32,30 @@ the image after changing them. Only pass public frontend configuration through
 Compose setup serves the frontend only and does not start a Convex backend.
 Configure `VITE_CONVEX_URL` to an endpoint reachable by users' browsers when
 using Convex.
+
+## TMDB catalog
+
+The catalog, search, title details, artwork, genres, and trailers come from
+TMDB. TMDB does not provide full-length movie or episode streams; add a
+separate playback provider to enable watching.
+
+For Cloudflare Pages, set `TMDB_READ_ACCESS_TOKEN` as a **secret** under the
+Pages project's Settings → Variables and Secrets. The
+`functions/api/tmdb/[[path]].ts` function proxies a limited set of read-only
+TMDB API routes, keeping the token out of the browser bundle. Do not set this
+as a `VITE_*` variable. Pages deploys the `functions/` directory alongside
+the static `dist/` build.
+
+For local Pages Functions development, put the newly generated token in an
+ignored `.dev.vars` file:
+
+```dotenv
+TMDB_READ_ACCESS_TOKEN=replace-with-your-new-token
+```
+
+Then run `npm run build` and `npx wrangler pages dev dist`. For the Docker
+deployment, set the same `TMDB_READ_ACCESS_TOKEN` in the ignored `.env.local`
+file; Compose passes it only to the running Nginx container, not into the
+image. Keep `.env.local` and `.dev.vars` out of source control.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.

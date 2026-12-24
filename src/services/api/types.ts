@@ -1,5 +1,4 @@
-// Internal (frontend) content models. API responses are normalized into these
-// shapes by the mappers in ./mappers.ts so the UI never depends on a vendor format.
+// Internal content models shared by provider adapters and the UI.
 
 export type ContentType = "movie" | "series" | "anime";
 
@@ -66,8 +65,6 @@ export type CollectionKey =
   | "anime-series"
   | "recently-added";
 
-export type DataOrigin = "mock" | "live";
-
 export type SortKey = "recommended" | "rating" | "newest" | "title";
 export type StatusFilter = "any" | "ongoing" | "completed";
 
@@ -112,7 +109,7 @@ export type StreamSource = {
   quality?: string;
   language?: string;
   subtitles: SubtitleTrack[];
-  /** Short honest note about the source, e.g. "Sample stream". */
+  /** Short note about the source, e.g. "Licensed source". */
   note?: string;
 };
 

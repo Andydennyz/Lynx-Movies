@@ -1,8 +1,6 @@
 import { countAdvancedFilters } from "../_lib/filters.ts";
 import { useBrowseFilters } from "../_hooks/use-browse-filters.ts";
 import type { ContentType } from "@/services/api/types.ts";
-import { contentProvider } from "@/services/providers/provider-registry.ts";
-import { Database } from "lucide-react";
 import ActiveFilters from "./active-filters.tsx";
 import BrowseResults from "./browse-results.tsx";
 import BrowseToolbar from "./browse-toolbar.tsx";
@@ -26,12 +24,6 @@ export default function BrowsePage({ title, description, lockedType }: Props) {
         <h1 className="font-display text-3xl font-bold tracking-tight md:text-4xl">{title}</h1>
         <p className="text-muted-foreground">{description}</p>
       </header>
-
-      {contentProvider.origin === "mock" && (
-        <p className="flex items-center gap-2 text-sm text-amber-200/90">
-          <Database className="size-4" /> Showing fictional sample titles - no API connected.
-        </p>
-      )}
 
       <BrowseToolbar filters={filters} lockedType={lockedType} onChange={update} />
       <ActiveFilters filters={filters} onChange={update} onReset={reset} />
