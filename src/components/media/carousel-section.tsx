@@ -9,7 +9,6 @@ type Props = {
   subtitle?: string;
   accent?: "default" | "anime";
   onViewAll?: () => void;
-  onReachEnd?: () => void;
   children: React.ReactNode;
 };
 
@@ -19,7 +18,6 @@ export default function CarouselSection({
   subtitle,
   accent = "default",
   onViewAll,
-  onReachEnd,
   children,
 }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -73,16 +71,6 @@ export default function CarouselSection({
       </div>
       <div
         ref={scroller}
-        onScroll={(event) => {
-          const element = event.currentTarget;
-          if (
-            onReachEnd &&
-            element.scrollWidth - element.scrollLeft - element.clientWidth <=
-              element.clientWidth * 0.5
-          ) {
-            onReachEnd();
-          }
-        }}
         className="flex snap-x gap-3 overflow-x-auto scroll-px-4 px-4 pb-3 pt-1 [scrollbar-width:none] md:gap-4 md:scroll-px-8 md:px-8 [&::-webkit-scrollbar]:hidden"
       >
         {children}

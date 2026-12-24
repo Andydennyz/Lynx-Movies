@@ -1,13 +1,12 @@
-import CarouselSection, {
-  CarouselSkeleton,
-} from "@/components/media/carousel-section.tsx";
-import ContentCard from "@/components/media/content-card.tsx";
+import { TitleGrid, TitleGridSkeleton } from "@/components/media/title-grid.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { Spinner } from "@/components/ui/spinner.tsx";
+import { useLoadMoreSentinel } from "@/hooks/use-load-more-sentinel.ts";
 import { useSimilarTitles } from "@/hooks/use-title-details.ts";
 import { getErrorMessage } from "@/services/api/client.ts";
 import type { ContentSummary } from "@/services/api/types.ts";
 
-/** "More like this" row. Hidden entirely when there is nothing related to show. */
+/** "More like this" grid. Hidden entirely when there is nothing related to show. */
 export default function SimilarTitles({ item }: { item: ContentSummary }) {
   const query = useSimilarTitles(item);
   const {
@@ -21,6 +20,10 @@ export default function SimilarTitles({ item }: { item: ContentSummary }) {
     isFetchingNextPage,
     isFetchNextPageError,
   } = query;
+  const sentinelRef = useLoadMoreSentinel(
+    () => void fetchNextPage(),
+    Boolean(hasNextPage) && !isFetchingNextPage && !isFetchNextPageError,
+  );
   const seen = new Set<string>();
   const similar = (data?.pages.flatMap((page) => page.items) ?? []).filter(
     (title) => {
@@ -32,18 +35,31 @@ export default function SimilarTitles({ item }: { item: ContentSummary }) {
 
   if (isPending) {
     return (
-      <CarouselSection title="More like this">
-        <CarouselSkeleton />
-      </CarouselSection>
+      <section className="space-y-4 px-4 md:px-8" aria-label="More like this">
+        <div>
+          <h2 className="font-display text-xl font-semibold md:text-2xl">
+            More like this
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Recommended titles
+          </p>
+        </div>
+        <TitleGridSkeleton count={6} />
+      </section>
     );
   }
 
   if (isError && !data) {
     return (
-      <section className="px-4 md:px-8" aria-label="More like this">
-        <h2 className="font-display text-xl font-semibold md:text-2xl">
-          More like this
-        </h2>
+      <section className="space-y-4 px-4 md:px-8" aria-label="More like this">
+        <div>
+          <h2 className="font-display text-xl font-semibold md:text-2xl">
+            More like this
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Recommended titles
+          </p>
+        </div>
         <div className="mt-3 flex items-center justify-between gap-4 rounded-2xl bg-card/60 p-4 ring-1 ring-white/8">
           <p className="text-sm text-muted-foreground">
             {getErrorMessage(error)}
@@ -59,46 +75,45 @@ export default function SimilarTitles({ item }: { item: ContentSummary }) {
   if (similar.length === 0) return null;
 
   return (
-    <CarouselSection
-      title="More like this"
-      subtitle="Recommended titles"
-      onReachEnd={() => {
-        if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-      }}
-    >
-      {similar.map((title) => (
-        <ContentCard key={title.id} item={title} />
-      ))}
-      {isFetchingNextPage && (
+    <section className="space-y-4 px-4 md:px-8" aria-label="More like this">
+      <div>
+        <h2 className="font-display text-xl font-semibold md:text-2xl">
+          More like this
+        </h2>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          Recommended titles
+        </p>
+      </div>
+      <TitleGrid items={similar} />
+
+      {hasNextPage && !isFetchNextPageError && (
         <div
-          className="flex w-[140px] shrink-0 items-center justify-center text-sm text-muted-foreground sm:w-[168px] lg:w-[184px]"
-          role="status"
+          ref={sentinelRef}
+          className="flex h-12 items-center justify-center"
+          aria-live="polite"
         >
-          Loading more…
+          {isFetchingNextPage && <Spinner />}
         </div>
       )}
-      {hasNextPage && !isFetchingNextPage && !isFetchNextPageError && (
-        <div className="flex w-[180px] shrink-0 items-center justify-center">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => void fetchNextPage()}
-          >
-            Load more
-          </Button>
-        </div>
-      )}
+
       {isFetchNextPageError && (
-        <div className="flex w-[180px] shrink-0 items-center justify-center">
+        <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+          <p>Could not load more recommendations.</p>
           <Button
             size="sm"
             variant="secondary"
             onClick={() => void fetchNextPage()}
           >
-            Retry loading more
+            Try again
           </Button>
         </div>
       )}
-    </CarouselSection>
+      {!hasNextPage && (
+        <p className="text-center text-sm text-muted-foreground">
+          {similar.length} title{similar.length === 1 ? "" : "s"} - you have
+          reached the end.
+        </p>
+      )}
+    </section>
   );
 }
