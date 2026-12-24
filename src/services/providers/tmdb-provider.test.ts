@@ -341,6 +341,45 @@ describe("TMDB provider", () => {
     );
   });
 
+  it("falls back to TMDB similar titles when TasteDive is blocked", async () => {
+    const fetcher = vi.fn(async (path: string) => {
+      if (path.startsWith("genre/")) {
+        return { genres: [{ id: 18, name: "Drama" }] };
+      }
+      if (path === "movie/1/similar") {
+        return {
+          results: [
+            {
+              id: 10,
+              title: "Related Movie",
+              genre_ids: [18],
+              vote_average: 7.5,
+            },
+          ],
+        };
+      }
+      throw new Error(`Unexpected TMDB path: ${path}`);
+    });
+    const tasteDiveFetcher = vi.fn(async () => {
+      throw new Error("TasteDive returned 403");
+    });
+    const provider = createTmdbProvider(fetcher, tasteDiveFetcher);
+
+    const similar = await provider.getSimilar({
+      id: "movie-1",
+      type: "movie",
+      title: "Original Movie",
+      genres: ["Drama"],
+    });
+
+    expect(fetcher).toHaveBeenCalledWith(
+      "movie/1/similar",
+      { page: "1" },
+      undefined,
+    );
+    expect(similar.map((item) => item.id)).toEqual(["movie-10"]);
+  });
+
   it("does not invent playback streams for TMDB titles", async () => {
     const provider = createTmdbProvider(vi.fn());
 

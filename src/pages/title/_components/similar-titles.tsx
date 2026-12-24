@@ -36,7 +36,7 @@ export default function SimilarTitles({ item }: { item: ContentSummary }) {
   return (
     <CarouselSection
       title="More like this"
-      subtitle="TasteDive recommendations"
+      subtitle="Recommended titles"
     >
       {data.map((similar) => (
         <ContentCard key={similar.id} item={similar} />

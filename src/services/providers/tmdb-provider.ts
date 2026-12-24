@@ -696,18 +696,52 @@ export function createTmdbProvider(
     async getSimilar(item, signal) {
       const mediaId = parseMediaId(item.id);
       if (!mediaId) return [];
-      const [namesById, recommendations] = await Promise.all([
-        getGenreMap(),
-        tasteDiveFetcher(
+
+      const selectRelated = (items: ContentSummary[]) => {
+        const seen = new Set([item.id]);
+        return items
+          .filter((similar) => {
+            if (similar.type !== item.type || seen.has(similar.id)) {
+              return false;
+            }
+            seen.add(similar.id);
+            return true;
+          })
+          .slice(0, 10);
+      };
+      const getTmdbSimilar = async () => {
+        const [namesById, results] = await Promise.all([
+          getGenreMap(),
+          fetcher(
+            `${mediaId.type}/${mediaId.tmdbId}/similar`,
+            { page: "1" },
+            signal,
+          ),
+        ]);
+        return selectRelated(
+          mapItems(readPage(results), namesById, mediaId.type),
+        );
+      };
+
+      let recommendations: unknown;
+      try {
+        recommendations = await tasteDiveFetcher(
           item.title,
           item.type === "series" ||
             (item.type === "anime" && item.format === "series")
             ? "show"
             : "movie",
           signal,
-        ),
-      ]);
+        );
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        return getTmdbSimilar();
+      }
+
       const names = readTasteDiveNames(recommendations);
+      if (names.length === 0) return getTmdbSimilar();
+
+      const namesById = await getGenreMap();
       const searches = await Promise.all(
         names.map((name) =>
           fetcher(
@@ -717,15 +751,10 @@ export function createTmdbProvider(
           ),
         ),
       );
-      const seen = new Set([item.id]);
-      return searches
-        .flatMap((search) => mapItems(readPage(search), namesById))
-        .filter((similar) => {
-          if (similar.type !== item.type || seen.has(similar.id)) return false;
-          seen.add(similar.id);
-          return true;
-        })
-        .slice(0, 10);
+      const similar = selectRelated(
+        searches.flatMap((search) => mapItems(readPage(search), namesById)),
+      );
+      return similar.length > 0 ? similar : getTmdbSimilar();
     },
     async getStreams(_target: PlaybackTarget): Promise<StreamSource[]> {
       return [];
