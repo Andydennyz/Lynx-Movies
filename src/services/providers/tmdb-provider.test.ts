@@ -88,6 +88,74 @@ describe("TMDB provider", () => {
     );
   });
 
+  it.each([
+    { type: "movie" as const, expected: ["movie-10"] },
+    { type: "series" as const, expected: ["tv-20"] },
+    { type: "anime" as const, expected: ["movie-40", "tv-30"] },
+  ])(
+    "maps browse results for the $type catalog",
+    async ({ type, expected }) => {
+      const fetcher = vi.fn(async (path: string) => {
+        if (path.startsWith("genre/")) {
+          return { genres: [{ id: 16, name: "Animation" }] };
+        }
+        if (path === "discover/movie") {
+          return {
+            total_pages: 1,
+            results: [
+              {
+                id: 10,
+                title: "A Movie",
+                genre_ids: [16],
+                original_language: "en",
+              },
+              {
+                id: 40,
+                title: "An Anime Film",
+                genre_ids: [16],
+                original_language: "ja",
+              },
+            ],
+          };
+        }
+        if (path === "discover/tv") {
+          return {
+            total_pages: 1,
+            results: [
+              {
+                id: 20,
+                name: "A Series",
+                genre_ids: [18],
+                original_language: "en",
+              },
+              {
+                id: 30,
+                name: "An Anime Series",
+                genre_ids: [16],
+                original_language: "ja",
+              },
+            ],
+          };
+        }
+        throw new Error(`Unexpected TMDB path: ${path}`);
+      });
+      const provider = createTmdbProvider(fetcher);
+
+      const result = await provider.browse({
+        q: "",
+        type,
+        genres: [],
+        sort: "recommended",
+        minRating: 0,
+        status: "any",
+        page: 1,
+        pageSize: 20,
+      });
+
+      expect(result.items.map((item) => item.id)).toEqual(expected);
+    },
+  );
+
   it("maps TV credits, trailers, and actual season episodes", async () => {
     const fetcher = vi.fn(async (path: string) => {
       if (path === "tv/200") {

@@ -541,20 +541,25 @@ export function createTmdbProvider(
     },
     async browse(query, signal): Promise<BrowsePage> {
       const namesById = await getGenreMap();
-      const pages =
+      const pages: Array<{
+        page: TmdbPage;
+        fallbackType?: TmdbMediaType;
+      }> =
         query.q.trim().length > 0
           ? [
-              readPage(
-                await fetcher(
-                  "search/multi",
-                  {
-                    query: query.q.trim(),
-                    include_adult: "false",
-                    page: String(query.page),
-                  },
-                  signal,
+              {
+                page: readPage(
+                  await fetcher(
+                    "search/multi",
+                    {
+                      query: query.q.trim(),
+                      include_adult: "false",
+                      page: String(query.page),
+                    },
+                    signal,
+                  ),
                 ),
-              ),
+              },
             ]
           : await Promise.all(
               (query.type === "movie"
@@ -562,8 +567,8 @@ export function createTmdbProvider(
                 : query.type === "series"
                   ? (["tv"] as const)
                   : (["movie", "tv"] as const)
-              ).map(async (type) =>
-                readPage(
+              ).map(async (type) => ({
+                page: readPage(
                   await fetcher(
                     `discover/${type}`,
                     discoverParams(
@@ -575,17 +580,20 @@ export function createTmdbProvider(
                     signal,
                   ),
                 ),
-              ),
+                fallbackType: type,
+              })),
             );
       const items = sortItems(
         pages
-          .flatMap((page) => mapItems(page, namesById))
+          .flatMap(({ page, fallbackType }) =>
+            mapItems(page, namesById, fallbackType),
+          )
           .filter((item) => matchesFilters(item, query)),
         query.sort,
       );
       return {
         items,
-        hasMore: pages.some((page) => query.page < page.totalPages),
+        hasMore: pages.some(({ page }) => query.page < page.totalPages),
       };
     },
     async getDetails(id, signal): Promise<ContentDetails | null> {
