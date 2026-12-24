@@ -34,7 +34,10 @@ export default function SimilarTitles({ item }: { item: ContentSummary }) {
   if (data.length === 0) return null;
 
   return (
-    <CarouselSection title="More like this" subtitle="Based on shared genres">
+    <CarouselSection
+      title="More like this"
+      subtitle="TasteDive recommendations"
+    >
       {data.map((similar) => (
         <ContentCard key={similar.id} item={similar} />
       ))}

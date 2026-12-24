@@ -18,6 +18,12 @@ type TmdbFetcher = (
   params?: Record<string, string>,
   signal?: AbortSignal,
 ) => Promise<unknown>;
+type TasteDiveType = "movie" | "show";
+type TasteDiveFetcher = (
+  title: string,
+  type: TasteDiveType,
+  signal?: AbortSignal,
+) => Promise<unknown>;
 
 type TmdbPage = {
   results: unknown[];
@@ -374,9 +380,41 @@ function makeProviderFetcher(): TmdbFetcher {
   };
 }
 
+function makeTasteDiveFetcher(): TasteDiveFetcher {
+  return async (title, type, signal) => {
+    const url = new URL(
+      "/api/tastedive",
+      typeof window === "undefined"
+        ? "http://localhost"
+        : window.location.origin,
+    );
+    url.searchParams.set("title", title);
+    url.searchParams.set("type", type);
+    return fetchJson(url.toString(), { signal });
+  };
+}
+
+function readTasteDiveNames(value: unknown): string[] {
+  if (!isRecord(value) || !isRecord(value.Similar)) return [];
+  const results = value.Similar.Results;
+  if (!Array.isArray(results)) return [];
+  return [
+    ...new Set(
+      results.flatMap((result) =>
+        isRecord(result) && typeof result.Name === "string"
+          ? [result.Name.trim()]
+          : [],
+      ),
+    ),
+  ]
+    .filter((name) => name.length > 0)
+    .slice(0, 10);
+}
+
 /** Real TMDB metadata provider. Playback sources are intentionally not fabricated. */
 export function createTmdbProvider(
   fetcher: TmdbFetcher = makeProviderFetcher(),
+  tasteDiveFetcher: TasteDiveFetcher = makeTasteDiveFetcher(),
 ): ContentProvider {
   let genreMapPromise: Promise<Map<number, string>> | undefined;
 
@@ -650,13 +688,36 @@ export function createTmdbProvider(
     async getSimilar(item, signal) {
       const mediaId = parseMediaId(item.id);
       if (!mediaId) return [];
-      const [namesById, raw] = await Promise.all([
+      const [namesById, recommendations] = await Promise.all([
         getGenreMap(),
-        fetcher(`${mediaId.type}/${mediaId.tmdbId}/similar`, undefined, signal),
+        tasteDiveFetcher(
+          item.title,
+          item.type === "series" ||
+            (item.type === "anime" && item.format === "series")
+            ? "show"
+            : "movie",
+          signal,
+        ),
       ]);
-      return mapItems(readPage(raw), namesById, mediaId.type)
-        .filter((similar) => similar.id !== item.id)
-        .slice(0, 12);
+      const names = readTasteDiveNames(recommendations);
+      const searches = await Promise.all(
+        names.map((name) =>
+          fetcher(
+            "search/multi",
+            { query: name, include_adult: "false", page: "1" },
+            signal,
+          ),
+        ),
+      );
+      const seen = new Set([item.id]);
+      return searches
+        .flatMap((search) => mapItems(readPage(search), namesById))
+        .filter((similar) => {
+          if (similar.type !== item.type || seen.has(similar.id)) return false;
+          seen.add(similar.id);
+          return true;
+        })
+        .slice(0, 10);
     },
     async getStreams(_target: PlaybackTarget): Promise<StreamSource[]> {
       return [];

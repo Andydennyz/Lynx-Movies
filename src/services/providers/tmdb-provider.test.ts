@@ -234,6 +234,109 @@ describe("TMDB provider", () => {
     );
   });
 
+  it("resolves TasteDive recommendations to matching TMDB titles", async () => {
+    const fetcher = vi.fn(
+      async (path: string, params?: Record<string, string>) => {
+        if (path.startsWith("genre/")) {
+          return { genres: [{ id: 18, name: "Drama" }] };
+        }
+        if (path === "search/multi" && params?.query === "Related Movie") {
+          return {
+            results: [
+              {
+                id: 10,
+                media_type: "movie",
+                title: "Related Movie",
+                genre_ids: [18],
+              },
+              {
+                id: 11,
+                media_type: "tv",
+                name: "Related Movie",
+                genre_ids: [18],
+              },
+            ],
+          };
+        }
+        if (path === "search/multi" && params?.query === "Original Movie") {
+          return {
+            results: [
+              {
+                id: 1,
+                media_type: "movie",
+                title: "Original Movie",
+                genre_ids: [18],
+              },
+            ],
+          };
+        }
+        throw new Error(`Unexpected TMDB path: ${path}`);
+      },
+    );
+    const tasteDiveFetcher = vi.fn(async () => ({
+      Similar: {
+        Results: [
+          { Name: "Related Movie" },
+          { Name: "Original Movie" },
+          { Name: "" },
+        ],
+      },
+    }));
+    const provider = createTmdbProvider(fetcher, tasteDiveFetcher);
+
+    const similar = await provider.getSimilar({
+      id: "movie-1",
+      type: "movie",
+      title: "Original Movie",
+      genres: ["Drama"],
+    });
+
+    expect(tasteDiveFetcher).toHaveBeenCalledWith(
+      "Original Movie",
+      "movie",
+      undefined,
+    );
+    expect(similar.map((item) => item.id)).toEqual(["movie-10"]);
+  });
+
+  it("requests show recommendations for TV series", async () => {
+    const fetcher = vi.fn(async (path: string) => {
+      if (path.startsWith("genre/")) {
+        return { genres: [{ id: 18, name: "Drama" }] };
+      }
+      if (path === "search/multi") {
+        return {
+          results: [
+            {
+              id: 20,
+              media_type: "tv",
+              name: "Related Series",
+              genre_ids: [18],
+            },
+          ],
+        };
+      }
+      throw new Error(`Unexpected TMDB path: ${path}`);
+    });
+    const tasteDiveFetcher = vi.fn(async () => ({
+      Similar: { Results: [{ Name: "Related Series" }] },
+    }));
+    const provider = createTmdbProvider(fetcher, tasteDiveFetcher);
+
+    await provider.getSimilar({
+      id: "tv-2",
+      type: "series",
+      title: "Original Series",
+      genres: ["Drama"],
+    });
+
+    expect(tasteDiveFetcher).toHaveBeenCalledWith(
+      "Original Series",
+      "show",
+      undefined,
+    );
+  });
+
   it("does not invent playback streams for TMDB titles", async () => {
     const provider = createTmdbProvider(vi.fn());
 

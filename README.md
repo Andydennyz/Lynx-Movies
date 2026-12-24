@@ -37,25 +37,28 @@ using Convex.
 
 The catalog, search, title details, artwork, genres, and trailers come from
 TMDB. TMDB does not provide full-length movie or episode streams; add a
-separate playback provider to enable watching.
+separate playback provider to enable watching. The title page uses TasteDive
+for similar-title recommendations and TMDB search to resolve them to catalog
+titles.
 
-For Cloudflare Pages, set `TMDB_READ_ACCESS_TOKEN` as a **secret** under the
-Pages project's Settings → Variables and Secrets. The
-`functions/api/tmdb/[[path]].ts` function proxies a limited set of read-only
-TMDB API routes, keeping the token out of the browser bundle. Do not set this
-as a `VITE_*` variable. Pages deploys the `functions/` directory alongside
-the static `dist/` build.
+For Cloudflare Pages, set `TMDB_READ_ACCESS_TOKEN` and `TASTEDIVE_API_KEY` as
+**secrets** under the Pages project's Settings → Variables and Secrets. The
+`functions/` routes proxy requests to these services, keeping their credentials
+out of the browser bundle. Do not set either as a `VITE_*` variable. Pages
+deploys the `functions/` directory alongside the static `dist/` build.
 
-For local Pages Functions development, put the newly generated token in an
+For local Pages Functions development, put the newly generated tokens in an
 ignored `.dev.vars` file:
 
 ```dotenv
 TMDB_READ_ACCESS_TOKEN=replace-with-your-new-token
+TASTEDIVE_API_KEY=replace-with-your-new-key
 ```
 
 Then run `npm run build` and `npx wrangler pages dev dist`. For the Docker
-deployment, set the same `TMDB_READ_ACCESS_TOKEN` in the ignored `.env.local`
-file; Compose passes it only to the running Nginx container, not into the
-image. Keep `.env.local` and `.dev.vars` out of source control.
+deployment, set both `TMDB_READ_ACCESS_TOKEN` and `TASTEDIVE_API_KEY` in the
+ignored `.env.local` file; Compose passes them only to the running Nginx
+container, not into the image. Keep `.env.local` and `.dev.vars` out of source
+control.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
