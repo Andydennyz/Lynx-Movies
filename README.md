@@ -40,6 +40,7 @@ TMDB. TMDB does not provide full-length movie or episode streams; add a
 separate playback provider to enable watching. The title page uses TasteDive
 for similar-title recommendations and TMDB search to resolve them to catalog
 titles, with a TMDB similar-titles fallback if TasteDive is unavailable.
+Additional TMDB recommendation pages load as you scroll the title-page carousel.
 
 For Cloudflare Pages, set `TMDB_READ_ACCESS_TOKEN` and `TASTEDIVE_API_KEY` as
 **secrets** under the Pages project's Settings → Variables and Secrets. The

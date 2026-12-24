@@ -36,8 +36,12 @@ export type ContentProvider = {
   browse: (query: BrowseQuery, signal?: AbortSignal) => Promise<BrowsePage>;
   /** Full details for one title, or null when the id does not exist. */
   getDetails: (id: string, signal?: AbortSignal) => Promise<ContentDetails | null>;
-  /** Titles related to `item`. May be empty. */
-  getSimilar: (item: ContentSummary, signal?: AbortSignal) => Promise<ContentSummary[]>;
+  /** One page of titles related to `item`. May be empty. */
+  getSimilar: (
+    item: ContentSummary,
+    page: number,
+    signal?: AbortSignal,
+  ) => Promise<BrowsePage>;
   /** Raw stream sources for a movie or episode. Sanitized by the player before use. */
   getStreams: (target: PlaybackTarget, signal?: AbortSignal) => Promise<StreamSource[]>;
 };

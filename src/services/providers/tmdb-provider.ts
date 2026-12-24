@@ -693,35 +693,40 @@ export function createTmdbProvider(
         seasonList: seasons,
       };
     },
-    async getSimilar(item, signal) {
+    async getSimilar(item, page, signal) {
       const mediaId = parseMediaId(item.id);
-      if (!mediaId) return [];
+      if (!mediaId) return { items: [], hasMore: false };
 
       const selectRelated = (items: ContentSummary[]) => {
         const seen = new Set([item.id]);
-        return items
-          .filter((similar) => {
-            if (similar.type !== item.type || seen.has(similar.id)) {
-              return false;
-            }
-            seen.add(similar.id);
-            return true;
-          })
-          .slice(0, 10);
+        return items.filter((similar) => {
+          if (similar.type !== item.type || seen.has(similar.id)) {
+            return false;
+          }
+          seen.add(similar.id);
+          return true;
+        });
       };
-      const getTmdbSimilar = async () => {
+      const getTmdbSimilar = async (tmdbPage: number) => {
         const [namesById, results] = await Promise.all([
           getGenreMap(),
           fetcher(
             `${mediaId.type}/${mediaId.tmdbId}/similar`,
-            { page: "1" },
+            { page: String(tmdbPage) },
             signal,
           ),
         ]);
-        return selectRelated(
-          mapItems(readPage(results), namesById, mediaId.type),
-        );
+        const pageResult = readPage(results);
+        const nextPage =
+          tmdbPage < pageResult.totalPages ? tmdbPage + 1 : undefined;
+        return {
+          items: selectRelated(mapItems(pageResult, namesById, mediaId.type)),
+          hasMore: nextPage !== undefined,
+          ...(nextPage !== undefined ? { nextPage } : {}),
+        };
       };
+
+      if (page > 0) return getTmdbSimilar(page);
 
       let recommendations: unknown;
       try {
@@ -735,11 +740,11 @@ export function createTmdbProvider(
         );
       } catch (error) {
         if (signal?.aborted) throw error;
-        return getTmdbSimilar();
+        return getTmdbSimilar(1);
       }
 
       const names = readTasteDiveNames(recommendations);
-      if (names.length === 0) return getTmdbSimilar();
+      if (names.length === 0) return getTmdbSimilar(1);
 
       const namesById = await getGenreMap();
       const searches = await Promise.all(
@@ -754,7 +759,9 @@ export function createTmdbProvider(
       const similar = selectRelated(
         searches.flatMap((search) => mapItems(readPage(search), namesById)),
       );
-      return similar.length > 0 ? similar : getTmdbSimilar();
+      return similar.length > 0
+        ? { items: similar, hasMore: true, nextPage: 1 }
+        : getTmdbSimilar(1);
     },
     async getStreams(_target: PlaybackTarget): Promise<StreamSource[]> {
       return [];

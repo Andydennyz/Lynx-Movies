@@ -288,19 +288,22 @@ describe("TMDB provider", () => {
     }));
     const provider = createTmdbProvider(fetcher, tasteDiveFetcher);
 
-    const similar = await provider.getSimilar({
-      id: "movie-1",
-      type: "movie",
-      title: "Original Movie",
-      genres: ["Drama"],
-    });
+    const similar = await provider.getSimilar(
+      {
+        id: "movie-1",
+        type: "movie",
+        title: "Original Movie",
+        genres: ["Drama"],
+      },
+      0,
+    );
 
     expect(tasteDiveFetcher).toHaveBeenCalledWith(
       "Original Movie",
       "movie",
       undefined,
     );
-    expect(similar.map((item) => item.id)).toEqual(["movie-10"]);
+    expect(similar.items.map((item) => item.id)).toEqual(["movie-10"]);
   });
 
   it("requests show recommendations for TV series", async () => {
@@ -327,12 +330,15 @@ describe("TMDB provider", () => {
     }));
     const provider = createTmdbProvider(fetcher, tasteDiveFetcher);
 
-    await provider.getSimilar({
-      id: "tv-2",
-      type: "series",
-      title: "Original Series",
-      genres: ["Drama"],
-    });
+    await provider.getSimilar(
+      {
+        id: "tv-2",
+        type: "series",
+        title: "Original Series",
+        genres: ["Drama"],
+      },
+      0,
+    );
 
     expect(tasteDiveFetcher).toHaveBeenCalledWith(
       "Original Series",
@@ -341,43 +347,63 @@ describe("TMDB provider", () => {
     );
   });
 
-  it("falls back to TMDB similar titles when TasteDive is blocked", async () => {
-    const fetcher = vi.fn(async (path: string) => {
-      if (path.startsWith("genre/")) {
-        return { genres: [{ id: 18, name: "Drama" }] };
-      }
-      if (path === "movie/1/similar") {
-        return {
-          results: [
-            {
-              id: 10,
-              title: "Related Movie",
-              genre_ids: [18],
-              vote_average: 7.5,
-            },
-          ],
-        };
-      }
-      throw new Error(`Unexpected TMDB path: ${path}`);
-    });
+  it("falls back to paginated TMDB similar titles when TasteDive is blocked", async () => {
+    const fetcher = vi.fn(
+      async (path: string, params?: Record<string, string>) => {
+        if (path.startsWith("genre/")) {
+          return { genres: [{ id: 18, name: "Drama" }] };
+        }
+        if (path === "movie/1/similar") {
+          return {
+            total_pages: 3,
+            results: [
+              {
+                id: params?.page === "2" ? 11 : 10,
+                title:
+                  params?.page === "2"
+                    ? "Another Related Movie"
+                    : "Related Movie",
+                genre_ids: [18],
+                vote_average: 7.5,
+              },
+            ],
+          };
+        }
+        throw new Error(`Unexpected TMDB path: ${path}`);
+      },
+    );
     const tasteDiveFetcher = vi.fn(async () => {
       throw new Error("TasteDive returned 403");
     });
     const provider = createTmdbProvider(fetcher, tasteDiveFetcher);
 
-    const similar = await provider.getSimilar({
+    const original = {
       id: "movie-1",
-      type: "movie",
+      type: "movie" as const,
       title: "Original Movie",
       genres: ["Drama"],
-    });
+    };
+    const firstPage = await provider.getSimilar(original, 0);
 
     expect(fetcher).toHaveBeenCalledWith(
       "movie/1/similar",
       { page: "1" },
       undefined,
     );
-    expect(similar.map((item) => item.id)).toEqual(["movie-10"]);
+    expect(firstPage.items.map((item) => item.id)).toEqual(["movie-10"]);
+    expect(firstPage.nextPage).toBe(2);
+    if (!firstPage.nextPage)
+      throw new Error("Expected another recommendation page.");
+
+    const secondPage = await provider.getSimilar(original, firstPage.nextPage);
+
+    expect(fetcher).toHaveBeenCalledWith(
+      "movie/1/similar",
+      { page: "2" },
+      undefined,
+    );
+    expect(secondPage.items.map((item) => item.id)).toEqual(["movie-11"]);
+    expect(secondPage.nextPage).toBe(3);
   });
 
   it("does not invent playback streams for TMDB titles", async () => {

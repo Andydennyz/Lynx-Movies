@@ -91,6 +91,7 @@ export type BrowseQuery = BrowseFilters & { page: number; pageSize: number };
 export type BrowsePage = {
   items: ContentSummary[];
   hasMore: boolean;
+  nextPage?: number;
 };
 
 /** How a stream is delivered. Decides which playback engine is used. */

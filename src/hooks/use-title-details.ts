@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { ContentSummary } from "../services/api/types.ts";
 import { contentProvider } from "../services/providers/provider-registry.ts";
 
@@ -16,9 +16,14 @@ export function useTitleDetails(id: string | undefined) {
 
 /** Related titles. Waits for the title so it can use its type and genres. */
 export function useSimilarTitles(item: ContentSummary | undefined) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ["similar", contentProvider.id, item?.id],
-    queryFn: ({ signal }) => (item ? contentProvider.getSimilar(item, signal) : []),
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      item
+        ? contentProvider.getSimilar(item, pageParam, signal)
+        : { items: [], hasMore: false },
+    getNextPageParam: (lastPage) => lastPage.nextPage,
     enabled: item !== undefined,
     staleTime: FIVE_MINUTES,
   });
