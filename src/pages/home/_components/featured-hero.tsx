@@ -8,8 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import Artwork from "@/components/media/artwork.tsx";
 import { RatingBadge, TypeBadge } from "@/components/media/badges.tsx";
 import { formatRuntime } from "@/components/media/format.ts";
+import { prefetchTitleDetails } from "@/hooks/use-title-details.ts";
 import { useCollection } from "@/hooks/use-collection.ts";
 import { titlePath } from "@/lib/routes.ts";
+import { preloadRoute } from "@/lib/route-preload.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ContentSummary } from "@/services/api/types.ts";
 import { useIsInWatchlist, useLibraryStore } from "@/stores/library-store.ts";
@@ -54,6 +56,13 @@ function HeroSlide({ item }: { item: ContentSummary }) {
   const navigate = useNavigate();
   const inWatchlist = useIsInWatchlist(item.id);
   const toggleWatchlist = useLibraryStore((s) => s.toggleWatchlist);
+  const detailsPath = titlePath(item.id);
+  const preloadDetailsPage = () => preloadRoute(detailsPath);
+  const openDetails = () => {
+    preloadDetailsPage();
+    prefetchTitleDetails(item.id);
+    navigate(detailsPath);
+  };
 
   return (
     <div className="absolute bottom-0 left-0 w-full px-4 pb-16 md:px-8 md:pb-20">
@@ -78,14 +87,24 @@ function HeroSlide({ item }: { item: ContentSummary }) {
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <Button size="lg" className="gap-2 rounded-xl px-6" onClick={() => navigate(titlePath(item.id))}>
+          <Button
+            size="lg"
+            className="gap-2 rounded-xl px-6"
+            onPointerEnter={preloadDetailsPage}
+            onPointerDown={preloadDetailsPage}
+            onFocus={preloadDetailsPage}
+            onClick={openDetails}
+          >
             <Play className="size-4 fill-current" /> View Title
           </Button>
           <Button
             size="lg"
             variant="secondary"
             className="gap-2 rounded-xl bg-white/12 px-6 text-white backdrop-blur hover:bg-white/20"
-            onClick={() => navigate(titlePath(item.id))}
+            onPointerEnter={preloadDetailsPage}
+            onPointerDown={preloadDetailsPage}
+            onFocus={preloadDetailsPage}
+            onClick={openDetails}
           >
             <Info className="size-4" /> View Details
           </Button>

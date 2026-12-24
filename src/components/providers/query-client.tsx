@@ -1,9 +1,5 @@
-import {
-  QueryClient,
-  QueryClientProvider as ReactQueryClientProvider,
-} from "@tanstack/react-query";
-
-const queryClient = new QueryClient();
+import { QueryClientProvider as ReactQueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/lib/query-client.ts";
 
 export function QueryClientProvider({
   children,

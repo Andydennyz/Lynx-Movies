@@ -3,21 +3,33 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import AppLayout from "./components/layout/app-layout.tsx";
 import { DefaultProviders } from "./components/providers/default.tsx";
 import { Spinner } from "./components/ui/spinner.tsx";
+import {
+  loadCategoryPage,
+  loadContinuePage,
+  loadExplorePage,
+  loadGenresPage,
+  loadHistoryPage,
+  loadRecentPage,
+  loadSettingsPage,
+  loadTitlePage,
+  loadWatchPage,
+  loadWatchlistPage,
+} from "./lib/route-preload.ts";
 import AuthCallback from "./pages/auth/Callback.tsx";
 import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 // Route-level code splitting keeps the first load small.
-const ExplorePage = lazy(() => import("./pages/browse/explore.tsx"));
-const CategoryPage = lazy(() => import("./pages/browse/category.tsx"));
-const GenresPage = lazy(() => import("./pages/genres/page.tsx"));
-const RecentPage = lazy(() => import("./pages/recent/page.tsx"));
-const WatchlistPage = lazy(() => import("./pages/watchlist/page.tsx"));
-const ContinuePage = lazy(() => import("./pages/continue/page.tsx"));
-const HistoryPage = lazy(() => import("./pages/history/page.tsx"));
-const SettingsPage = lazy(() => import("./pages/settings/page.tsx"));
-const TitlePage = lazy(() => import("./pages/title/page.tsx"));
-const WatchPage = lazy(() => import("./pages/watch/page.tsx"));
+const ExplorePage = lazy(loadExplorePage);
+const CategoryPage = lazy(loadCategoryPage);
+const GenresPage = lazy(loadGenresPage);
+const RecentPage = lazy(loadRecentPage);
+const WatchlistPage = lazy(loadWatchlistPage);
+const ContinuePage = lazy(loadContinuePage);
+const HistoryPage = lazy(loadHistoryPage);
+const SettingsPage = lazy(loadSettingsPage);
+const TitlePage = lazy(loadTitlePage);
+const WatchPage = lazy(loadWatchPage);
 
 function PageFallback() {
   return (

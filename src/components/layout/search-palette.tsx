@@ -19,6 +19,8 @@ import { useTitleSearch } from "@/hooks/use-browse.ts";
 import { getErrorMessage } from "@/services/api/client.ts";
 import type { ContentSummary, ContentType } from "@/services/api/types.ts";
 import { contentProvider } from "@/services/providers/provider-registry.ts";
+import { prefetchTitleDetails } from "@/hooks/use-title-details.ts";
+import { preloadRoute } from "@/lib/route-preload.ts";
 import { useSearchStore } from "@/stores/search-store.ts";
 import { titlePath } from "@/lib/routes.ts";
 
@@ -64,7 +66,7 @@ export default function SearchPalette() {
 
   const [input, setInput] = useState("");
   const term = input.trim();
-  const [debounced] = useDebounce(term, 250);
+  const [debounced] = useDebounce(term, 150);
   // Debouncing lags the input, so treat "typed but not yet searched" as loading.
   const settled = debounced === term;
   const search = useTitleSearch(debounced);
@@ -80,6 +82,7 @@ export default function SearchPalette() {
     addRecent(item.title);
     close();
     setInput("");
+    prefetchTitleDetails(item.id);
     navigate(titlePath(item.id));
   };
 
@@ -147,7 +150,7 @@ export default function SearchPalette() {
             {recents.length > 0 && <CommandSeparator />}
             <CommandGroup heading="Go to">
               {NAV_ITEMS.filter((item) => item.ready).map((item) => (
-                <CommandItem key={item.to} value={`page-${item.to}`} onSelect={() => goTo(item.to)}>
+                <CommandItem key={item.to} value={`page-${item.to}`} onPointerMove={() => preloadRoute(item.to)} onFocus={() => preloadRoute(item.to)} onSelect={() => goTo(item.to)}>
                   <item.icon />
                   {item.label}
                 </CommandItem>
@@ -164,7 +167,7 @@ export default function SearchPalette() {
             {pageMatches.length > 0 && (
               <CommandGroup heading="Pages">
                 {pageMatches.map((item) => (
-                  <CommandItem key={item.to} value={`page-${item.to}`} onSelect={() => goTo(item.to)}>
+                  <CommandItem key={item.to} value={`page-${item.to}`} onPointerMove={() => preloadRoute(item.to)} onFocus={() => preloadRoute(item.to)} onSelect={() => goTo(item.to)}>
                     <item.icon />
                     {item.label}
                   </CommandItem>
@@ -201,6 +204,8 @@ export default function SearchPalette() {
                     <CommandItem
                       key={item.id}
                       value={`title-${item.id}`}
+                      onPointerMove={() => preloadRoute(titlePath(item.id))}
+                      onFocus={() => preloadRoute(titlePath(item.id))}
                       onSelect={() => openTitle(item)}
                       className="gap-3 py-2"
                     >

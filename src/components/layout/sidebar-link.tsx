@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import { NavLink, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils.ts";
+import { preloadRoute } from "@/lib/route-preload.ts";
 import type { NavItem } from "./nav-items.ts";
 
 type Props = {
@@ -23,6 +24,7 @@ export default function SidebarLink({
   const { pathname } = useLocation();
   const active = item.ready && pathname === item.to;
   const Icon = item.icon;
+  const preload = () => preloadRoute(item.to);
 
   const content = (
     <>
@@ -79,6 +81,9 @@ export default function SidebarLink({
       title={collapsed ? item.label : undefined}
       aria-label={item.label}
       className={className}
+      onPointerEnter={preload}
+      onPointerDown={preload}
+      onFocus={preload}
       onClick={onNavigate}
     >
       {content}

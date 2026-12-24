@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils.ts";
+import { preloadRoute } from "@/lib/route-preload.ts";
 import { NAV_ITEMS } from "./nav-items.ts";
 
 const items = NAV_ITEMS.filter((i) => i.primary);
@@ -25,6 +26,8 @@ export default function MobileBottomNav() {
                   className={({ isActive }) =>
                     cn(base, isActive ? "text-primary" : "text-muted-foreground")
                   }
+                  onPointerDown={() => preloadRoute(to)}
+                  onFocus={() => preloadRoute(to)}
                 >
                   <Icon className="size-5" />
                   {label.replace("My ", "")}

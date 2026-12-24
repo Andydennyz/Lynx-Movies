@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils.ts";
 import { titlePath } from "@/lib/routes.ts";
+import { preloadRoute } from "@/lib/route-preload.ts";
+import { prefetchTitleDetails } from "@/hooks/use-title-details.ts";
 import type { ContentSummary } from "@/services/api/types.ts";
 import { useIsInWatchlist, useLibraryStore } from "@/stores/library-store.ts";
 import Artwork from "./artwork.tsx";
@@ -50,7 +52,10 @@ export default function ContentCard({ item, variant = "poster", className }: Pro
   const inWatchlist = useIsInWatchlist(item.id);
   const toggleWatchlist = useLibraryStore((s) => s.toggleWatchlist);
   const navigate = useNavigate();
-  const openDetails = () => navigate(titlePath(item.id));
+  const openDetails = () => {
+    prefetchTitleDetails(item.id);
+    navigate(titlePath(item.id));
+  };
   const landscape = variant === "landscape";
   const image = landscape ? (item.backdropUrl ?? item.posterUrl) : item.posterUrl;
 
@@ -71,6 +76,9 @@ export default function ContentCard({ item, variant = "poster", className }: Pro
         tabIndex={0}
         role="button"
         aria-label={`${item.title}, ${TYPE_LABELS[item.type]}`}
+        onPointerEnter={() => preloadRoute(titlePath(item.id))}
+        onPointerDown={() => preloadRoute(titlePath(item.id))}
+        onFocus={() => preloadRoute(titlePath(item.id))}
         onClick={openDetails}
         onKeyDown={(e) => {
           if (e.key === "Enter") openDetails();

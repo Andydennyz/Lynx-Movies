@@ -5,12 +5,12 @@ import { contentProvider } from "../services/providers/provider-registry.ts";
 const FIVE_MINUTES = 5 * 60 * 1000;
 
 /** Fetches a home/browse collection; disabled when the provider lacks it. */
-export function useCollection(key: CollectionKey) {
+export function useCollection(key: CollectionKey, enabled = true) {
   const supported = contentProvider.collections.includes(key);
   return useQuery({
     queryKey: ["collection", contentProvider.id, key],
     queryFn: ({ signal }) => contentProvider.getCollection(key, signal),
-    enabled: supported,
+    enabled: supported && enabled,
     staleTime: FIVE_MINUTES,
   });
 }

@@ -1,8 +1,18 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { queryClient } from "@/lib/query-client.ts";
 import type { ContentSummary } from "../services/api/types.ts";
 import { contentProvider } from "../services/providers/provider-registry.ts";
 
 const FIVE_MINUTES = 5 * 60 * 1000;
+
+export function prefetchTitleDetails(id: string): void {
+  if (!contentProvider.capabilities.details) return;
+  void queryClient.prefetchQuery({
+    queryKey: ["details", contentProvider.id, id],
+    queryFn: ({ signal }) => contentProvider.getDetails(id, signal),
+    staleTime: FIVE_MINUTES,
+  });
+}
 
 /** Full details for one title. Resolves to null when the id does not exist. */
 export function useTitleDetails(id: string | undefined) {
