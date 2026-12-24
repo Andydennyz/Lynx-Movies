@@ -47,18 +47,23 @@ For Cloudflare Pages, set `TMDB_READ_ACCESS_TOKEN` and `TASTEDIVE_API_KEY` as
 out of the browser bundle. Do not set either as a `VITE_*` variable. Pages
 deploys the `functions/` directory alongside the static `dist/` build.
 
-For local Pages Functions development, put the newly generated tokens in an
-ignored `.dev.vars` file:
+The title page also shows US streaming availability from Watchmode. Set
+`WATCHMODE_API_KEY` as a secret in Cloudflare Pages and in local runtime
+configuration; Watchmode requests run through a server-side proxy.
+
+For local Pages Functions development, put the newly generated API credentials
+in an ignored `.dev.vars` file:
 
 ```dotenv
 TMDB_READ_ACCESS_TOKEN=replace-with-your-new-token
 TASTEDIVE_API_KEY=replace-with-your-new-key
+WATCHMODE_API_KEY=replace-with-your-new-key
 ```
 
 Then run `npm run build` and `npx wrangler pages dev dist`. For the Docker
 deployment, set both `TMDB_READ_ACCESS_TOKEN` and `TASTEDIVE_API_KEY` in the
-ignored `.env.local` file; Compose passes them only to the running Nginx
-container, not into the image. Keep `.env.local` and `.dev.vars` out of source
-control.
+ignored `.env.local` file. Also set `WATCHMODE_API_KEY` there; Compose passes
+these only to the running Nginx container, not into the image. Keep
+`.env.local` and `.dev.vars` out of source control.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.

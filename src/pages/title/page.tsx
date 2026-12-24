@@ -19,6 +19,7 @@ import DetailsHero from "./_components/details-hero.tsx";
 import DetailsSkeleton from "./_components/details-skeleton.tsx";
 import EpisodeSelector from "@/components/media/episode-selector.tsx";
 import SimilarTitles from "./_components/similar-titles.tsx";
+import WhereToWatch from "./_components/where-to-watch.tsx";
 import { useEpisodeSelection } from "@/hooks/use-episode-selection.ts";
 import { watchPath } from "@/lib/routes.ts";
 
@@ -54,10 +55,9 @@ function isEpisodic(details: ContentDetails): boolean {
 function DetailsBody({ details }: { details: ContentDetails }) {
   const { selection, select } = useEpisodeSelection(details.seasonList);
   const episodic = isEpisodic(details);
-  const playLabel =
-    !contentProvider.capabilities.streams
-      ? "Streaming unavailable"
-      : episodic && selection
+  const playLabel = !contentProvider.capabilities.streams
+    ? "Streaming unavailable"
+    : episodic && selection
       ? `Play S${selection.season.number} E${selection.episode.number}`
       : "Play";
   const playTo = !contentProvider.capabilities.streams
@@ -70,6 +70,7 @@ function DetailsBody({ details }: { details: ContentDetails }) {
     <>
       <DetailsHero details={details} playLabel={playLabel} playTo={playTo} />
       <div className="space-y-12 px-0 py-10">
+        <WhereToWatch item={details} />
         {episodic && (
           <div className="px-4 md:px-8">
             <EpisodeSelector

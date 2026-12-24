@@ -18,6 +18,7 @@ services:
     environment:
       TMDB_READ_ACCESS_TOKEN: ${TMDB_READ_ACCESS_TOKEN:-}
       TASTEDIVE_API_KEY: ${TASTEDIVE_API_KEY:-}
+      WATCHMODE_API_KEY: ${WATCHMODE_API_KEY:-}
     restart: unless-stopped
     read_only: true
     tmpfs:
