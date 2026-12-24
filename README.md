@@ -51,6 +51,12 @@ The title page also shows US streaming availability from Watchmode. Set
 `WATCHMODE_API_KEY` as a secret in Cloudflare Pages and in local runtime
 configuration; Watchmode requests run through a server-side proxy.
 
+For TV series, the next listed episode is matched by IMDb ID and supplied by
+TVmaze's public API. This does not use a TVmaze account key; the TVmaze user
+API key is a private account credential and is not needed for public catalog
+data. TVmaze data is licensed under CC BY-SA 4.0; the title page links to
+TVmaze for attribution.
+
 For local Pages Functions development, put the newly generated API credentials
 in an ignored `.dev.vars` file:
 

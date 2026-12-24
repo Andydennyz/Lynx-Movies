@@ -20,6 +20,7 @@ import DetailsSkeleton from "./_components/details-skeleton.tsx";
 import EpisodeSelector from "@/components/media/episode-selector.tsx";
 import SimilarTitles from "./_components/similar-titles.tsx";
 import WhereToWatch from "./_components/where-to-watch.tsx";
+import NextTvmazeEpisode from "./_components/next-tvmaze-episode.tsx";
 import { useEpisodeSelection } from "@/hooks/use-episode-selection.ts";
 import { watchPath } from "@/lib/routes.ts";
 
@@ -80,6 +81,7 @@ function DetailsBody({ details }: { details: ContentDetails }) {
               fallbackImage={details.backdropUrl ?? details.posterUrl}
               declaredEpisodes={details.episodes}
             />
+            <NextTvmazeEpisode item={details} />
           </div>
         )}
         <div className="px-4 md:px-8">

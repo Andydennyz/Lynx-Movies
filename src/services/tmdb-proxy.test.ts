@@ -51,6 +51,23 @@ describe("handleTmdbProxy", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it("allows TV external IDs for exact TVmaze matching", async () => {
+    const fetcher = vi.fn(
+      async (_request: Request, _init?: RequestInit) =>
+        new Response('{"imdb_id":"tt1234567"}'),
+    );
+    const response = await handleTmdbProxy(
+      new Request("https://app.example/api/tmdb/tv/200/external_ids"),
+      "test-token",
+      fetcher,
+    );
+
+    expect(response.status).toBe(200);
+    expect(new URL(fetcher.mock.calls[0]![0].url).pathname).toBe(
+      "/3/tv/200/external_ids",
+    );
+  });
+
   it("reports missing server credentials without contacting TMDB", async () => {
     const fetcher = vi.fn();
     const response = await handleTmdbProxy(

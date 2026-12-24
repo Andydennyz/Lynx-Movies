@@ -638,10 +638,13 @@ export function createTmdbProvider(
       const mediaId = parseMediaId(id);
       if (!mediaId) return null;
       const basePath = `${mediaId.type}/${mediaId.tmdbId}`;
-      const [details, credits, videos] = await Promise.all([
+      const [details, credits, videos, externalIds] = await Promise.all([
         fetcher(basePath, undefined, signal),
         fetcher(`${basePath}/credits`, undefined, signal),
         fetcher(`${basePath}/videos`, undefined, signal),
+        mediaId.type === "tv"
+          ? fetcher(`${basePath}/external_ids`, undefined, signal)
+          : Promise.resolve(undefined),
       ]);
       const summary = mapTmdbItem(details, new Map(), mediaId.type);
       if (!summary || !isRecord(details)) return null;
@@ -677,6 +680,11 @@ export function createTmdbProvider(
       const cast = readNames(credits);
       return {
         ...summary,
+        ...(isRecord(externalIds) &&
+        typeof externalIds.imdb_id === "string" &&
+        /^tt\d{7,10}$/.test(externalIds.imdb_id)
+          ? { imdbId: externalIds.imdb_id }
+          : {}),
         tagline: stringValue(details.tagline),
         trailerUrl: trailerUrl(videos),
         cast,

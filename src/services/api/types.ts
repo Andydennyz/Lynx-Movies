@@ -42,6 +42,8 @@ export type Season = {
 
 /** Everything the details page needs. Extra fields are optional: never invented. */
 export type ContentDetails = ContentSummary & {
+  /** IMDb ID used to match the TVmaze public catalog. */
+  imdbId?: string;
   tagline?: string;
   /** Raw trailer URL from the data source. Validated before use (see lib/trailer.ts). */
   trailerUrl?: string;
@@ -114,4 +116,8 @@ export type StreamSource = {
 };
 
 /** What to play: a movie, or one episode of a series. */
-export type PlaybackTarget = { titleId: string; season?: number; episode?: number };
+export type PlaybackTarget = {
+  titleId: string;
+  season?: number;
+  episode?: number;
+};

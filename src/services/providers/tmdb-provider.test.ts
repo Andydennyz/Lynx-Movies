@@ -187,6 +187,9 @@ describe("TMDB provider", () => {
           ],
         };
       }
+      if (path === "tv/200/external_ids") {
+        return { imdb_id: "tt1234567" };
+      }
       if (path === "tv/200/season/1") {
         return {
           season_number: 1,
@@ -213,6 +216,7 @@ describe("TMDB provider", () => {
         id: "tv-200",
         type: "anime",
         format: "series",
+        imdbId: "tt1234567",
         cast: ["Actor"],
         directors: ["Creator"],
         trailerUrl: "https://www.youtube.com/watch?v=abcdefghijk",

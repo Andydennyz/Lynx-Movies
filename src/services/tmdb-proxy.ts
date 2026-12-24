@@ -23,6 +23,7 @@ function isAllowedPath(path: string): boolean {
       path,
     ) ||
     /^(movie|tv)\/\d+(\/(credits|videos|similar))?$/.test(path) ||
+    /^tv\/\d+\/external_ids$/.test(path) ||
     /^tv\/\d+\/season\/\d+$/.test(path)
   );
 }
