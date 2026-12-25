@@ -30,3 +30,6 @@ tsconfig.tsbuildinfo
 # Environment variables
 .env*
 .dev.vars*
+
+#loacal readme file
+/MYREADME.md

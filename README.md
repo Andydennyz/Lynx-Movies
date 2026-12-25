@@ -1,76 +1,157 @@
-# ASTRID CINEMA
+# 🎬 Lynx Movies
 
-## Run with Docker Compose
+### Discover movies. Explore series. Find your next watch.
 
-The production image builds the Vite app and serves it with unprivileged Nginx.
-From the project root, run:
+Lynx Movies is a modern cinematic discovery platform designed to bring movies, television series, and anime into one immersive browsing experience.
 
-```sh
-docker compose --env-file .env.local up --build -d
+Built with a modern web stack, Lynx Movies combines rich entertainment metadata, intelligent discovery integrations, and a cinematic user interface to make exploring entertainment easier and more enjoyable.
+
+---
+
+## ✨ Features
+
+### 🎞️ Cinematic Discovery
+- Explore movies and television series.
+- Browse detailed title pages.
+- Discover trending and popular entertainment.
+- Search across a rich entertainment catalog.
+- Explore genres, artwork, and title information.
+
+### 🔎 Intelligent Recommendations
+- Discover similar movies and television series.
+- Explore related titles through recommendation integrations.
+- Find new entertainment based on existing interests.
+
+### 📺 Television Discovery
+- Explore television series and episode information.
+- Discover upcoming episodes.
+- Navigate between seasons and episodes.
+
+### 🌍 Streaming Availability
+- Explore streaming availability information.
+- Discover platforms associated with supported titles and regions.
+
+### ▶️ Playback Architecture
+- Playback-oriented frontend architecture.
+- Support for modern adaptive streaming technologies.
+- Designed to accommodate independent playback integrations.
+
+*Full-length playback depends on the availability and integration of compatible content providers.*
+
+### 🎨 Modern User Experience
+- Cinematic dark interface.
+- Responsive layouts.
+- Interactive title browsing.
+- Smooth transitions and animations.
+- Rich visual presentation.
+
+---
+
+## 🧰 Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, TypeScript |
+| Build Tool | Vite |
+| Styling | Tailwind CSS |
+| UI Components | Radix UI |
+| Animation | Motion |
+| Routing | React Router |
+| State Management | Zustand |
+| Data Fetching | TanStack Query |
+| Backend Connectivity | Convex |
+| Authentication | OIDC / Hercules Auth |
+| Streaming Technologies | HLS.js, dash.js |
+| Testing | Vitest, Testing Library |
+| Containerization | Docker |
+| Web Server | Nginx |
+
+---
+
+## 🏗️ Architecture
+
+Lynx Movies follows a modular frontend architecture with integrations for external entertainment data services and application infrastructure.
+
+```mermaid
+flowchart TD
+    A[User] --> B[Lynx Movies Interface]
+
+    B --> C[React + TypeScript]
+    C --> D[Movie Discovery]
+    C --> E[Series Discovery]
+    C --> F[Search & Recommendations]
+    C --> G[Playback Interface]
+
+    D --> H[TMDB]
+    E --> H
+    E --> I[TVmaze]
+    F --> J[TasteDive]
+    D --> K[Watchmode]
+
+    C --> L[Convex]
+    C --> M[Authentication]
+
+    G --> N[HLS.js / dash.js]
+    N --> O[Compatible Playback Sources]
 ```
 
-Open [http://localhost:8080](http://localhost:8080). Compose uses port `8080`
-by default; set `PORT` in the env file to change the host port. To stop the
-container, run:
+---
 
-```sh
-docker compose down
+## 🐳 Containerized Deployment
+
+Lynx Movies includes a multi-stage Docker build.
+
+The production image uses:
+
+- Node.js for building the frontend.
+- Nginx Unprivileged for serving the production application.
+- A lightweight Alpine-based runtime environment.
+
+This separates the frontend build environment from the production web server.
+
+---
+
+## 🧪 Development
+
+The project uses a standard modern JavaScript development workflow.
+
+```bash
+npm install
+npm run dev
 ```
 
-The Compose file forwards the app's public Vite settings, including
-`VITE_CONVEX_URL`, `VITE_HERCULES_WEBSITE_ID`, and the OIDC settings. Sign-in
-requires valid
-`VITE_HERCULES_OIDC_AUTHORITY` and `VITE_HERCULES_OIDC_CLIENT_ID` values.
-Register the redirect URI (default
-`http://localhost:8080/auth/callback`) with your identity provider. For
-deployments on another hostname, set `VITE_HERCULES_OIDC_REDIRECT_URI` to the
-registered public URL.
+Build the production frontend:
 
-Vite settings are compiled into the static frontend at image-build time. Rebuild
-the image after changing them. Only pass public frontend configuration through
-`VITE_*` variables; never put secret credentials in frontend settings. The
-Compose setup serves the frontend only and does not start a Convex backend.
-Configure `VITE_CONVEX_URL` to an endpoint reachable by users' browsers when
-using Convex.
-
-## TMDB catalog
-
-The catalog, search, title details, artwork, genres, and trailers come from
-TMDB. TMDB does not provide full-length movie or episode streams; add a
-separate playback provider to enable watching. The title page uses TasteDive
-for similar-title recommendations and TMDB search to resolve them to catalog
-titles, with a TMDB similar-titles fallback if TasteDive is unavailable.
-Additional TMDB recommendation pages load as you scroll down the title page.
-
-For Cloudflare Pages, set `TMDB_READ_ACCESS_TOKEN` and `TASTEDIVE_API_KEY` as
-**secrets** under the Pages project's Settings → Variables and Secrets. The
-`functions/` routes proxy requests to these services, keeping their credentials
-out of the browser bundle. Do not set either as a `VITE_*` variable. Pages
-deploys the `functions/` directory alongside the static `dist/` build.
-
-The title page also shows US streaming availability from Watchmode. Set
-`WATCHMODE_API_KEY` as a secret in Cloudflare Pages and in local runtime
-configuration; Watchmode requests run through a server-side proxy.
-
-For TV series, the next listed episode is matched by IMDb ID and supplied by
-TVmaze's public API. This does not use a TVmaze account key; the TVmaze user
-API key is a private account credential and is not needed for public catalog
-data. TVmaze data is licensed under CC BY-SA 4.0; the title page links to
-TVmaze for attribution.
-
-For local Pages Functions development, put the newly generated API credentials
-in an ignored `.dev.vars` file:
-
-```dotenv
-TMDB_READ_ACCESS_TOKEN=replace-with-your-new-token
-TASTEDIVE_API_KEY=replace-with-your-new-key
-WATCHMODE_API_KEY=replace-with-your-new-key
+```bash
+npm run build
 ```
 
-Then run `npm run build` and `npx wrangler pages dev dist`. For the Docker
-deployment, set both `TMDB_READ_ACCESS_TOKEN` and `TASTEDIVE_API_KEY` in the
-ignored `.env.local` file. Also set `WATCHMODE_API_KEY` there; Compose passes
-these only to the running Nginx container, not into the image. Keep
-`.env.local` and `.dev.vars` out of source control.
+Run the test suite:
 
-This product uses the TMDB API but is not endorsed or certified by TMDB.
+```bash
+npm run test
+```
+
+Run lint checks:
+
+```bash
+npm run lint
+```
+
+---
+
+## 📌 Project Status
+
+Lynx Movies is an evolving entertainment discovery platform.
+
+Its architecture is designed to support additional discovery services, application integrations, and independent playback providers as development progresses.
+
+---
+
+## ⚖️ Third-Party Services
+
+Lynx Movies integrates with third-party services to provide entertainment metadata, recommendations, authentication, and related functionality.
+
+All third-party services remain subject to their respective terms, licensing requirements, and attribution policies.
+
+Lynx Movies is an independent project and is not affiliated with or endorsed by the third-party services it integrates with.
